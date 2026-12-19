@@ -26,6 +26,14 @@ If you are an individual building your own projects, ideas, or business using yo
 - **Cross-Agent Compatible Skills**: Standard `skills/<name>/SKILL.md` format discovered automatically by **Antigravity** and **Claude**.
 - **Real Dogfooding**: This repository itself is managed using a local Obsidian vault as a live test case, keeping only curated, community-ready artifacts in this public repo.
 
+## Agent Compatibility
+
+- **Antigravity**: reads `AGENTS.md` and discovers skills via `.agents/skills`.
+- **Claude Code**: reads `CLAUDE.md` (which imports `AGENTS.md`), discovers skills via `.claude/skills` and subagents via `.claude/agents`. Claude.ai and Claude Desktop do not read `CLAUDE.md`; skills must be uploaded there manually.
+- **Other agents**: any agent that supports `AGENTS.md` and the Agent Skills standard can use the shared `skills/` and `agents/` folders.
+
+> **Windows note**: `.agents/skills`, `.claude/skills`, and `.claude/agents` are symlinks. Enable symlink support before cloning (`git config --global core.symlinks true` plus Developer Mode or admin rights); otherwise they are checked out as plain text files.
+
 ## Documentation & Templates
 
 - [AGENTS.md](./AGENTS.md) — Shared multi-agent instructions and conventions (single source of truth; imported by [CLAUDE.md](./CLAUDE.md)).

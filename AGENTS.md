@@ -1,26 +1,33 @@
 # AGENTS.md — Multi-Agent Guide (`obsidian-agents`)
 
-This file is the **single source of truth** for instructions shared across all AI agents collaborating in this repository (**Antigravity**, **Claude**, and other compatible agents). `CLAUDE.md` imports this file directly to prevent duplication and drift.
+This file is the single source of truth for instructions shared by every AI agent working in this repository (Antigravity, Claude Code, and other compatible agents). `CLAUDE.md` imports this file so the rules never drift between agents.
 
 ---
 
 ## Project Purpose
 
-**`obsidian-agents`** is a **public, open-source** project that formalizes **Obsidian** as a local-first backend and project manager for individuals building their own projects or businesses with their own AI accounts and agents (OpenAI, Anthropic, Gemini, etc.):
+`obsidian-agents` is a public, open-source project that formalizes Obsidian as a local-first backend and project manager for individuals building their own projects or businesses with their own AI accounts and agents (OpenAI, Anthropic, Gemini, etc.). It has two first-class consumers:
 
-1. **For the human**: fast, structured visibility into each project's state (including **Obsidian Bases** views), 100% local and private.
-2. **For the agents**: a filesystem-first, persistent, shared space for memory, decisions, domain concepts, planning specs, and project state, portable across agents and providers.
+1. **The human**: fast, structured visibility into each project's state (including Obsidian Bases views), fully local and private.
+2. **The agents**: a filesystem-first, persistent, shared space for memory, decisions, domain concepts, planning specs, and project state, portable across agents and providers.
 
 ---
 
 ## Public vs. Private Separation (Dogfooding)
 
-This repository is **public**. Therefore:
+This repository is public.
 
-- **In this repository**: only curated, reusable community artifacts belong here (`README.md`, `docs/ROADMAP.md`, `skills/`, `agents/`, `templates/`).
-- **In the local Obsidian vault**: loose ideas, working notes, session handoffs (`NOW.md`), and day-to-day operational tracking live locally (using this project itself as a live dogfooding test case).
-- **Repo ↔ Vault Binding**: if `.obsidian-agents.local.json` exists in the repo root (gitignored; see `.obsidian-agents.example.json`), read `vaultPath` to locate the project's local Obsidian vault and start by reading `<vaultPath>/NOW.md`.
-- **Rule**: never commit personal notes, `.obsidian-agents.local.json`, private paths containing sensitive data, or uncurated brainstorm dumps to this repository.
+- **This repository** holds only curated, reusable community artifacts: `README.md`, `docs/ROADMAP.md`, `skills/`, `agents/`, `templates/`.
+- **The local Obsidian vault** holds loose ideas, working notes, session handoffs (`NOW.md`), and day-to-day operational tracking. The project manages itself through this vault as a live dogfooding test case.
+- Do not commit personal notes, `.obsidian-agents.local.json`, private or machine-specific paths, or uncurated brainstorm dumps to this repository.
+
+### Repo ↔ Vault Binding
+
+The vault path is machine-specific, so it lives in the gitignored `.obsidian-agents.local.json` at the repository root (copy `.obsidian-agents.example.json` to create it).
+
+- If the file exists, read `vaultPath` from it, then read `<vaultPath>/NOW.md` for cold-start context.
+- Before creating or editing notes in the vault, read `<vaultPath>/AGENTS.md` and `<vaultPath>/99-Meta/Vault Conventions.md`. They are not loaded automatically when you work from this repository, and they define the frontmatter and wikilink contract.
+- If the file does not exist and a task needs the vault, ask the user for the path instead of guessing. Do not create a vault in an arbitrary location.
 
 ---
 
@@ -29,42 +36,80 @@ This repository is **public**. Therefore:
 ```text
 obsidian-agents/
 ├── AGENTS.md                        # Shared instructions (single source of truth)
-├── CLAUDE.md                        # Entry point for Claude (imports AGENTS.md)
+├── CLAUDE.md                        # Entry point for Claude Code (imports AGENTS.md)
 ├── README.md                        # Project overview and purpose
 ├── .obsidian-agents.example.json    # Example local repo-to-vault binding
 ├── docs/
 │   └── ROADMAP.md                   # Public phased roadmap (milestone summary)
 ├── skills/                          # Reusable skills (Agent Skills standard: <name>/SKILL.md)
-├── agents/                          # Subagent definitions (vault hygiene, maintenance, etc.)
+├── agents/                          # Subagent definitions (<name>.md)
 ├── templates/
 │   └── vault-v0.1/                  # Minimal generic vault template (v0.1)
 ├── .agents/
-│   └── skills -> ../skills          # Auto-discovery for Antigravity
+│   └── skills -> ../skills          # Discovery for Antigravity
 └── .claude/
-    └── skills -> ../skills          # Auto-discovery for Claude
+    ├── skills -> ../skills          # Discovery for Claude Code skills
+    └── agents -> ../agents          # Discovery for Claude Code subagents
 ```
 
 ---
 
-## Multi-Agent Compatibility Rules (Antigravity + Claude + Others)
+## Multi-Agent Compatibility Rules
 
-1. **Filesystem-First, Obsidian-Enhanced**:
-   - Never require Obsidian CLI or `.base` rendering for core agent workflows. Agents read/write plain Markdown + YAML frontmatter directly and rely on `NOW.md` for cold-start context.
-   - Use Obsidian CLI only as an optional enhancement when available (e.g., safe link-preserving renames).
-2. **Common Skills Standard**:
-   - Every skill lives in `skills/<name>/SKILL.md` using standard YAML frontmatter (`name`, `description`) and Markdown instructions.
-   - Avoid coupling skills to tools or environment variables exclusive to a single agent or provider; when behavior differs between Antigravity and Claude, document expected behavior or fallbacks.
-   - Never duplicate skills across `.agents/skills/` and `.claude/skills/`; both directories symlink to `skills/`.
-3. **Single Source of Truth**:
-   - Edit all shared project rules in `AGENTS.md`.
-   - Keep the public milestone plan in `docs/ROADMAP.md` (operational day-to-day work lives in the local vault, not duplicated per-task in `docs/ROADMAP.md`).
-4. **Subagents**:
-   - Document subagent definitions (e.g., vault hygiene and Base validation) in `agents/` in a runtime-agnostic format, adding minimal adapters only if a specific agent requires them.
+### Filesystem-First, Obsidian-Enhanced
+
+- Core agent workflows must not require Obsidian CLI or `.base` rendering. Agents read and write plain Markdown + YAML frontmatter directly and rely on `NOW.md` for cold-start context.
+- Use Obsidian CLI only as an optional enhancement when available (e.g., safe link-preserving renames).
+
+### Skills
+
+Every skill lives in `skills/<name>/SKILL.md`: YAML frontmatter followed by Markdown instructions. Agents load only `name` and `description` up front and decide whether to activate a skill from the description alone, so both fields must be precise.
+
+- `name`: lowercase letters, digits, and hyphens; at most 64 characters; identical to the skill's folder name.
+- `description`: at most 1024 characters, written in the third person, stating both **what** the skill does and **when** to use it with concrete triggers (e.g., "Use when the user asks to create a new vault or bootstrap a project").
+- Keep `SKILL.md` focused (aim for under ~500 lines). Move long references, examples, and schemas into supporting files inside the skill folder and link them with relative paths, one level deep.
+- Do not couple skills to tools, environment variables, or features exclusive to one agent. Prefer plain file operations on the vault. When behavior must differ between agents, document the expected behavior and a fallback in the skill.
+- Agent-specific frontmatter fields (e.g., Claude Code's `allowed-tools`) are allowed only if other agents can safely ignore them.
+- Never copy skills into `.agents/skills/` or `.claude/skills/`; both are symlinks to `skills/`.
+
+### Subagents
+
+Every subagent lives in `agents/<name>.md` and uses the Claude Code subagent format, which also serves as the shared, runtime-agnostic definition:
+
+```markdown
+---
+name: vault-hygiene            # lowercase-hyphenated, matches the file name
+description: Audits an Obsidian vault for ... Use when ...
+tools: Read, Grep, Glob        # optional; omit to inherit all tools
+---
+
+System prompt for the subagent: role, scope, step-by-step procedure, and output format.
+```
+
+- Claude Code discovers these through the `.claude/agents` symlink.
+- Agents without file-based subagent discovery (e.g., Antigravity) use the same file as the specification and load its body as the subagent's instructions. Add a minimal adapter only when an agent strictly requires one, and document it next to the definition.
+- In the body, describe actions ("read the note", "search for wikilinks") rather than agent-specific tool names where possible.
+
+### Single Source of Truth
+
+- Edit shared project rules only in `AGENTS.md`. `CLAUDE.md` holds only Claude-specific notes.
+- Keep the public milestone plan in `docs/ROADMAP.md`. Day-to-day operational work lives in the local vault and is not duplicated per task in `docs/ROADMAP.md`.
 
 ---
 
 ## Working Conventions
 
-- **Language**: all repository documentation, code, skills, templates, and commit messages **must be written in English** (regardless of the language used in chat with the user).
-- **Commits**: clear, descriptive messages using Conventional Commits (`feat:`, `docs:`, `chore:`, `fix:`).
-- **Phase Scope**: respect the scope defined in `docs/ROADMAP.md`. Capture exploratory or out-of-scope ideas in the local Obsidian vault before promoting them to the public roadmap.
+- **Language**: write all repository documentation, code, skills, templates, and commit messages in English, regardless of the language used in chat with the user.
+- **Commits**: Conventional Commits (`feat:`, `docs:`, `chore:`, `fix:`) with clear, descriptive messages. Commit only when the user asks or approves; never push, force-push, or rewrite history without explicit confirmation.
+- **Phase scope**: work within the current phase in `docs/ROADMAP.md`. If a task or idea falls outside it, capture it in the local vault (see "Repo ↔ Vault Binding") and tell the user, rather than implementing it or adding it to the public roadmap on your own.
+
+### Session Workflow
+
+1. **Start**: read `docs/ROADMAP.md` for the current phase, then follow "Repo ↔ Vault Binding" to load `NOW.md`.
+2. **Work**: keep changes scoped to the request; ask when requirements are ambiguous instead of assuming.
+3. **Finish**: a task is done when
+   - changes are in English and follow the conventions above;
+   - links, paths, and the structure tree in this file still match reality (update them if you added or moved files);
+   - completed milestones are checked off in `docs/ROADMAP.md`;
+   - the `## Last Session Handoff` section of `<vaultPath>/NOW.md` is overwritten (if the vault is bound);
+   - you have summarized what changed and any open questions for the user.

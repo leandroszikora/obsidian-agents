@@ -15,6 +15,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [x] Configure shared skill discovery via symlinks (`.agents/skills` and `.claude/skills` -> `skills/`).
 - [x] Define the separation between the public repository (curated product) and the local Obsidian vault (dogfooding).
 - [x] Document the project purpose in `README.md` and milestone plan in `docs/ROADMAP.md`.
+- [x] Align conventions with Claude Code: skill/subagent frontmatter rules, `.claude/agents` discovery, and a shared session workflow.
 
 ---
 
@@ -32,7 +33,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 ### Milestones
 - [x] Define Repo ↔ Vault binding contract (`.obsidian-agents.example.json` + `.gitignore`).
 - [x] Create `templates/vault-v0.1/` with lean folder core, `PROJECT.md`, `NOW.md`, `99-Meta/Vault Conventions.md`, `Work.base`, `Hygiene.base`, and minimal note templates.
-- [ ] Bootstrap the local dogfooding vault for `obsidian-agents` and bind it via `.obsidian-agents.local.json`.
+- [x] Bootstrap the local dogfooding vault for `obsidian-agents` and bind it via `.obsidian-agents.local.json`.
 - [ ] Run real multi-agent sessions (Antigravity + Claude) against the dogfooding vault and refine `templates/` to v1.0 based on real usage.
 
 ---
@@ -46,7 +47,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
   2. **Lean Vault Generation**: instantiate `templates/` tailored to the confirmed purpose, seeding `PROJECT.md`, `NOW.md`, and *only* the genuine domain concepts that emerged during discovery (no empty boilerplate).
 - [ ] **Work & Local Spec Skill (`work-flow`)**: create lightweight work items, escalate complex ones into OpenSpec-inspired change folders (`propose → apply → verify → archive`), and keep `02-Knowledge/` and `03-Decisions/` in sync.
 - [ ] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
-- [ ] Verify end-to-end compatibility in both Antigravity and Claude.
+- [ ] Verify end-to-end compatibility in both Antigravity and Claude Code (Claude.ai/Desktop via manual skill upload as a secondary target).
 
 ---
 
