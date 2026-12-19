@@ -42,6 +42,9 @@ obsidian-agents/
 ├── docs/
 │   └── ROADMAP.md                   # Public phased roadmap (milestone summary)
 ├── skills/                          # Reusable skills (Agent Skills standard: <name>/SKILL.md)
+│   └── session-sync/                # Session start/close: NOW.md cold start and handoff
+│       ├── SKILL.md
+│       └── handoff-format.md
 ├── agents/                          # Subagent definitions (<name>.md)
 ├── templates/
 │   └── vault-v0.1/                  # Minimal generic vault template (v0.1)

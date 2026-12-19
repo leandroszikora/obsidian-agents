@@ -46,7 +46,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
   1. **Interactive Discovery (back-and-forth)**: interview the user to capture, challenge, and confirm the project's **Purpose** and concrete **Objectives** before creating files.
   2. **Lean Vault Generation**: instantiate `templates/` tailored to the confirmed purpose, seeding `PROJECT.md`, `NOW.md`, and *only* the genuine domain concepts that emerged during discovery (no empty boilerplate).
 - [ ] **Work & Local Spec Skill (`work-flow`)**: create lightweight work items, escalate complex ones into OpenSpec-inspired change folders (`propose → apply → verify → archive`), and keep `02-Knowledge/` and `03-Decisions/` in sync.
-- [ ] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
+- [x] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
 - [ ] Verify end-to-end compatibility in both Antigravity and Claude Code (Claude.ai/Desktop via manual skill upload as a secondary target).
 
 ---

@@ -34,6 +34,10 @@ If you are an individual building your own projects, ideas, or business using yo
 
 > **Windows note**: `.agents/skills`, `.claude/skills`, and `.claude/agents` are symlinks. Enable symlink support before cloning (`git config --global core.symlinks true` plus Developer Mode or admin rights); otherwise they are checked out as plain text files.
 
+## Skills
+
+- [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads only `NOW.md` for a cold start; close mode overwrites the session handoff, refreshes the active work and decision lists, and keeps `NOW.md` within 150 lines.
+
 ## Documentation & Templates
 
 - [AGENTS.md](./AGENTS.md) — Shared multi-agent instructions and conventions (single source of truth; imported by [CLAUDE.md](./CLAUDE.md)).
