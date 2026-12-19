@@ -1,6 +1,8 @@
 # Roadmap — `obsidian-agents`
 
-Incremental plan to build a local-first project backend on **Obsidian** designed for solo work with multiple AI agents (**Antigravity**, **Claude**, **OpenAI/Codex**, **Gemini**, etc.).
+Incremental milestone plan to build a local-first project backend on **Obsidian** designed for solo work with multiple AI agents (**Antigravity**, **Claude**, **OpenAI/Codex**, **Gemini**, etc.).
+
+> **Note on tracking**: `docs/ROADMAP.md` is a manually curated public milestone summary. Day-to-day operational work, active tasks, and session handoffs live in the local dogfooding vault (`01-Work/` and `NOW.md`).
 
 ---
 
@@ -11,25 +13,27 @@ Incremental plan to build a local-first project backend on **Obsidian** designed
 - [x] Clone and connect the `leandroszikora/obsidian-agents` repository.
 - [x] Set up shared multi-agent instructions (`AGENTS.md` + `CLAUDE.md`).
 - [x] Configure shared skill discovery via symlinks (`.agents/skills` and `.claude/skills` -> `skills/`).
-- [x] Define the separation between the public repository (curated product) and the local Obsidian vault (working ideas, notes, and dogfooding).
-- [x] Document the project purpose in `README.md` and phased plan in `docs/ROADMAP.md`.
+- [x] Define the separation between the public repository (curated product) and the local Obsidian vault (dogfooding).
+- [x] Document the project purpose in `README.md` and milestone plan in `docs/ROADMAP.md`.
 
 ---
 
-## Phase 2 — Generic Vault Template, Local Planning Model (OpenSpec) & Dogfooding Vault *(Next)*
+## Phase 2 — Minimal Generic Template (v0.1) & Dogfooding Vault *(Current)*
 
-**Goal**: Formalize the generic vault core (distilled from battle-tested local vaults) and validate it by creating the first local vault to manage this project itself.
+**Goal**: Ship a lean v0.1 vault template grounded in 5 core architecture decisions, immediately validate it by dogfooding `obsidian-agents` across Antigravity + Claude, and harden to v1.0 from real friction.
 
-- [ ] Formalize the **generic vault core** in `templates/`:
-  - `00-Inbox/` (quick capture and cross-session handoffs).
-  - **Purpose & Objectives** (project north star and success criteria).
-  - **Status** (live dashboard/roadmap powered by embedded Obsidian Bases views).
-  - **Decisions** (`YYYY-MM-DD Title.md`, recording *why* decisions were made).
-  - **Concepts** (domain glossary and mental models providing shared context for both human and agents).
-  - **Local Planning & Specs** (an **OpenSpec**-inspired workflow: *Explore → Propose → Review → Apply → Verify → Archive*, with `proposal`, living/delta `specs`, `design`, and `tasks` stored 100% locally in Markdown + frontmatter).
-  - `99-Meta/` (vault conventions, MOC, note templates, and Obsidian Bases including a continuous hygiene base).
-- [ ] Define the data contract (YAML frontmatter schema, controlled `kebab-case` status vocabularies, ISO `YYYY-MM-DD` dates, quoted wikilinks in YAML, living notes vs. immutable snapshots).
-- [ ] Create the **local dogfooding vault** to manage `obsidian-agents` and move working ideas, concepts, and operational tracking there.
+### Architecture Decisions Locked In
+1. **Single canonical work unit (`01-Work/`)**: lightweight 1-file work item by default; escalates into an OpenSpec-inspired change folder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`) only when complex. Queried together by `Work.base`.
+2. **Clear knowledge boundary**: current system truth lives in `02-Knowledge/` (`type: concept | spec`); immutable *why* lives in `03-Decisions/` (`YYYY-MM-DD Title.md`, `status: active | superseded`, `superseded_by`).
+3. **Filesystem-first, Obsidian-enhanced**: plain-Markdown `NOW.md` (≤150 lines) serves as the deterministic agent bootstrap & overwritten handoff; Obsidian Bases serve human visual dashboards; Obsidian CLI is an optional bonus.
+4. **Repo ↔ Vault binding**: gitignored `.obsidian-agents.local.json` in repo root (plus optional local repo path in the vault's `PROJECT.md` for vault-first sessions).
+5. **Lean Day 1 core**: `00-Inbox/`, `01-Work/`, `02-Knowledge/`, `03-Decisions/`, `99-Meta/`, `PROJECT.md`, `NOW.md` — progressive disclosure with zero empty boilerplate.
+
+### Milestones
+- [x] Define Repo ↔ Vault binding contract (`.obsidian-agents.example.json` + `.gitignore`).
+- [x] Create `templates/vault-v0.1/` with lean folder core, `PROJECT.md`, `NOW.md`, `99-Meta/Vault Conventions.md`, `Work.base`, `Hygiene.base`, and minimal note templates.
+- [ ] Bootstrap the local dogfooding vault for `obsidian-agents` and bind it via `.obsidian-agents.local.json`.
+- [ ] Run real multi-agent sessions (Antigravity + Claude) against the dogfooding vault and refine `templates/` to v1.0 based on real usage.
 
 ---
 
@@ -38,10 +42,10 @@ Incremental plan to build a local-first project backend on **Obsidian** designed
 **Goal**: Implement core skills using the common `skills/<name>/SKILL.md` standard (compatible with Antigravity, Claude, and other agents).
 
 - [ ] **Two-Stage Scaffolder Skill (`init-vault`)**:
-  1. **Interactive Discovery (back-and-forth)**: interview the user to capture, challenge, and confirm the project's **purpose** and concrete **objectives** before creating any files.
-  2. **Vault Generation**: instantiate a tailored vault structure from the generic core (`templates/`), including domain folders, initial **Concepts**, **Status**, **Decisions**, **Planning/Specs**, Bases, and templates.
-- [ ] **Local Spec-Driven Planning Skill (OpenSpec-inspired)**: manage the change lifecycle (`propose`, `apply`, `verify`, `archive`) directly inside the Obsidian vault, synced with Obsidian Bases views.
-- [ ] **State & Memory Sync Skill (`project-sync`)**: fast context loading at session start and structured persistence of progress, decisions, and agent handoffs.
+  1. **Interactive Discovery (back-and-forth)**: interview the user to capture, challenge, and confirm the project's **Purpose** and concrete **Objectives** before creating files.
+  2. **Lean Vault Generation**: instantiate `templates/` tailored to the confirmed purpose, seeding `PROJECT.md`, `NOW.md`, and *only* the genuine domain concepts that emerged during discovery (no empty boilerplate).
+- [ ] **Work & Local Spec Skill (`work-flow`)**: create lightweight work items, escalate complex ones into OpenSpec-inspired change folders (`propose → apply → verify → archive`), and keep `02-Knowledge/` and `03-Decisions/` in sync.
+- [ ] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
 - [ ] Verify end-to-end compatibility in both Antigravity and Claude.
 
 ---
@@ -50,8 +54,8 @@ Incremental plan to build a local-first project backend on **Obsidian** designed
 
 **Goal**: Automate ongoing vault care so it stays clean and reliable under heavy multi-agent usage.
 
-- [ ] **Agent-Agnostic Vault Hygiene Subagent / Skill (`maintain-vault`)**: audit broken wikilinks, missing frontmatter, prose statuses, invalid dates, backtick paths that should be wikilinks, orphan notes, stale status, and aging inbox items (report first and confirm before modifying), complementing the continuous hygiene Base.
-- [ ] **Memory Gardener / State Compactor Subagent**: summarize long session logs, archive closed changes/items, and keep startup context lean.
+- [ ] **Agent-Agnostic Vault Hygiene Subagent / Skill (`maintain-vault`)**: audit broken wikilinks, missing frontmatter, prose statuses, invalid dates, backtick paths that should be wikilinks, orphan notes, stale living notes, and aging inbox items (report first and confirm before modifying), complementing `Hygiene.base`.
+- [ ] **Memory Gardener / State Compactor Subagent**: keep `NOW.md` under its 150-line budget, archive closed work items, and ensure superseded decisions are properly linked.
 - [ ] Define execution routines (on-demand, milestone close, or scheduled).
 
 ---
@@ -60,6 +64,6 @@ Incremental plan to build a local-first project backend on **Obsidian** designed
 
 **Goal**: Validate the complete workflow on real projects and make it easy for the community to adopt.
 
-- [ ] Run a real multi-agent workflow (Antigravity + Claude sharing the same local Obsidian vault).
+- [ ] Run end-to-end multi-agent workflows across multiple real solo projects.
 - [ ] Polish documentation, examples, and quick-start guides for the community.
 - [ ] Package as an easy-to-install plugin/bundle for local environments.

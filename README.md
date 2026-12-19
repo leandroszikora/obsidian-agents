@@ -11,25 +11,29 @@ If you are an individual building your own projects, ideas, or business using yo
 
 1. **For You (Local Project Management)**
    - Quickly see the status of every project, its priorities, decisions, and next steps inside your daily tool.
-   - Use **Obsidian Bases** for dynamic dashboards and filterable views without relying on external SaaS platforms.
+   - Use **Obsidian Bases** (`Work.base`, `Hygiene.base`) for dynamic dashboards and filterable views without relying on external SaaS platforms.
 
 2. **For Your AI Agents (Shared Persistent Memory & State)**
-   - A local Markdown-based workspace where different agents—without vendor lock-in—can read shared context and persist memory, progress, decisions, and handoffs consistently.
+   - **Filesystem-first, Obsidian-enhanced**: works across any agent runtime (Antigravity, Claude, Codex, CI) via plain Markdown on disk, with optional Obsidian CLI enhancements.
+   - A single deterministic session bootstrap file (**`NOW.md`**, capped at ~150 lines) gives any agent instant cold-start context and cross-session handoffs without burning tokens.
 
-## Core Pillars
+## Core Design Principles
 
-- **Generic Core Template + Interactive Scaffolder Skill**: A two-stage scaffolder skill that first captures and refines your project's **purpose and objectives** through an interactive back-and-forth, and then instantiates a tailored vault structure on top of a reusable generic core (`templates/`).
-- **Cross-Agent Compatible Skills**: Standard `skills/<name>/SKILL.md` format discovered automatically by **Antigravity** and **Claude** (and adaptable to any agent supporting Agent Skills).
-- **Local Spec-Driven Planning**: An **OpenSpec**-inspired planning workflow (*Explore → Propose → Review → Apply → Verify → Archive*) living 100% locally inside the Obsidian vault.
-- **Vault Hygiene & Maintenance Subagents**: Continuous vault health powered by `Hygiene.base` (passive checks) and agent-agnostic hygiene subagents (broken wikilinks, frontmatter compliance, stale state, orphan notes, memory compaction).
+- **One Canonical Work Unit (`01-Work/`)**: Lightweight work items start as a single note and seamlessly escalate into an **OpenSpec-inspired** change folder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`) only when complexity warrants it—queried together by `Work.base`.
+- **Clear Knowledge Boundary**: Current system truth (`type: concept | spec`) lives in `02-Knowledge/`; immutable *why* records (`status: active | superseded`) live in `03-Decisions/`.
+- **Progressive Disclosure on Day 1**: The two-stage interactive scaffolder (`init-vault`) first locks down your **Purpose & Objectives** via back-and-forth discovery, then creates a lean core (`00-Inbox`, `01-Work`, `02-Knowledge`, `03-Decisions`, `99-Meta`, `PROJECT.md`, `NOW.md`) without empty boilerplate.
+- **Clean Repo ↔ Vault Separation**: A gitignored `.obsidian-agents.local.json` binds your code repository to your local Obsidian vault without leaking private paths.
+- **Cross-Agent Compatible Skills**: Standard `skills/<name>/SKILL.md` format discovered automatically by **Antigravity** and **Claude**.
 - **Real Dogfooding**: This repository itself is managed using a local Obsidian vault as a live test case, keeping only curated, community-ready artifacts in this public repo.
 
-## Documentation
+## Documentation & Templates
 
 - [AGENTS.md](./AGENTS.md) — Shared multi-agent instructions and conventions (single source of truth; imported by [CLAUDE.md](./CLAUDE.md)).
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased project roadmap.
+- [templates/vault-v0.1/](./templates/vault-v0.1/) — Minimal generic vault template (v0.1) for dogfooding and validation.
+- [.obsidian-agents.example.json](./.obsidian-agents.example.json) — Example local Repo ↔ Vault binding file.
 
 ## Current Status
 
 - **Phase 1 (Public repository setup and purpose)**: Completed.
-- **Next**: Formalize the generic vault template and bootstrap the local dogfooding vault (**Phase 2** in [docs/ROADMAP.md](./docs/ROADMAP.md)).
+- **Phase 2 (Minimal generic template v0.1 & dogfooding vault)**: In progress — see [docs/ROADMAP.md](./docs/ROADMAP.md).

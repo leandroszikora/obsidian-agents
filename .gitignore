@@ -15,9 +15,12 @@
 .env.*
 !.env.example
 
-# Agent local state
+# Agent local state & vault binding
 .claude/settings.local.json
+AGENTS.local.md
+CLAUDE.local.md
 .agents/local/
+.obsidian-agents.local.json
 
 # Obsidian local workspace state (if testing a sample vault)
 .obsidian/workspace.json

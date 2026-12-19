@@ -1,0 +1,91 @@
+---
+type: reference
+status: active
+updated: YYYY-MM-DD
+---
+
+# Vault Conventions
+
+This document is the data contract shared by the human, Obsidian Bases, and all AI agents working in this vault.
+
+---
+
+## 1. Folder Structure (Lean Core)
+
+- **Folders**: ASCII, numbered prefixes (`00-Inbox`, `01-Work`, `02-Knowledge`, `03-Decisions`, `99-Meta`).
+- **Notes**: Human-readable titles (which are also the `[[wikilink]]` text). Treat filenames as stable IDs; avoid casual renames outside Obsidian CLI.
+
+| Folder | Role |
+|---|---|
+| `00-Inbox/` | Quick human capture only. Never place agent session handoffs here. |
+| `01-Work/` | Single canonical unit of work. Lightweight 1-file notes by default; complex changes escalate to a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`). |
+| `02-Knowledge/` | Current system truth: domain concepts (`type: concept`) and living system specs (`type: spec`). |
+| `03-Decisions/` | Immutable *why* records (`YYYY-MM-DD Title.md`). Never silently edited when reversed—create a new decision and mark the old one `superseded`. |
+| `99-Meta/` | Vault conventions, Obsidian Bases (`Bases/`), and note templates (`Templates/`). |
+
+---
+
+## 2. Minimal YAML Frontmatter
+
+All structured metadata lives in YAML frontmatter—do not duplicate metadata badges (`**Status:** ...`) in the note body.
+
+### Required on every note
+```yaml
+type: work | concept | spec | decision | project | state | reference
+status: <controlled kebab-case token, see table below>
+updated: YYYY-MM-DD
+```
+
+### Optional / Type-Specific Properties
+```yaml
+created: YYYY-MM-DD
+date: YYYY-MM-DD               # decision date
+due: YYYY-MM-DD                # hard external deadline only (never wishful dates)
+closed: YYYY-MM-DD             # when a work item finishes or is discarded
+area: <project-specific-slug>  # e.g., core, ui, infra, docs
+priority: high | medium | low  # work items
+effort: s | m | l              # work items
+format: note | change-folder   # work items (default: note)
+nature: living | snapshot      # optional: living notes vs immutable snapshots
+related: ["[[Other Note]]"]    # ALWAYS quote wikilinks in YAML
+superseded_by: "[[New Decision]]"  # required when status: superseded
+```
+
+### Controlled `status` Vocabulary (kebab-case, no spaces)
+
+| `type` | Allowed `status` values |
+|---|---|
+| `work` | `idea` · `ready` · `in-progress` · `blocked` · `done` · `discarded` |
+| `concept` | `active` · `draft` · `deprecated` |
+| `spec` | `active` · `draft` · `superseded` |
+| `decision` | `active` · `superseded` |
+| `project`, `state`, `reference` | `active` · `archived` |
+
+**Rules enforced by `Hygiene.base`:**
+1. **`status` must be a single kebab-case token with no spaces.** Put nuance on the first line of the note body, never inside `status`.
+2. **Dates must be full ISO `YYYY-MM-DD`.** Partial dates like `2026-12` are treated as text by Obsidian Bases and break sorting/date math.
+3. **YAML wikilinks must be quoted** (`"[[Note Name]]"`). Unquoted `[[Note Name]]` parses as nested YAML arrays and breaks backlinks.
+4. **In prose, link notes with `[[wikilinks]]`**, not backtick file paths. Reserve backticks for code files, CLI commands, and property names.
+
+---
+
+## 3. Scalable Work Units (`01-Work/`)
+
+There is **one** work tracker: `01-Work/`.
+
+- **Default (Lightweight Note)**: `01-Work/01 Short Title.md` using `Templates/Work Item.md` (`type: work`, `format: note`).
+- **Escalation (OpenSpec-Inspired Change Folder)**: When a task is multi-session or architectural, promote it to a folder `01-Work/01-short-slug/` containing:
+  - `proposal.md` (`type: work`, `format: change-folder` — carries the frontmatter queried by `Work.base`)
+  - `design.md` (technical approach and trade-offs)
+  - `spec.md` (behavioral delta: `ADDED / MODIFIED / REMOVED`)
+  - `tasks.md` (step-by-step verification checklist)
+- **Archive / Close**: When a change folder completes, fold any lasting behavioral changes into `02-Knowledge/` (`type: spec` or `concept`), record any architectural *why* in `03-Decisions/`, and set `status: done` + `closed: YYYY-MM-DD` on `proposal.md`.
+
+---
+
+## 4. `NOW.md` Cold-Start & Handoff Protocol
+
+- `NOW.md` is the **only** file an agent must read at session start.
+- Keep it **under ~150 lines**.
+- Overwrite `## Last Session Handoff` in place at the end of every session.
+- Only list **active** (`status: active`) non-negotiable decisions—remove superseded decisions immediately so agents never follow stale rules.
