@@ -33,7 +33,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 ### Milestones
 - [x] Define Repo ↔ Vault binding contract (`.obsidian-agents.example.json` + `.gitignore`).
 - [x] Create `templates/vault-v0.1/` with lean folder core, `PROJECT.md`, `NOW.md`, `99-Meta/Vault Conventions.md`, `Work.base`, `Hygiene.base`, and minimal note templates.
-- [ ] Bootstrap the local dogfooding vault for `obsidian-agents` and bind it via `.obsidian-agents.local.json`.
+- [x] Bootstrap the local dogfooding vault for `obsidian-agents` and bind it via `.obsidian-agents.local.json`.
 - [ ] Run real multi-agent sessions (Antigravity + Claude) against the dogfooding vault and refine `templates/` to v1.0 based on real usage.
 
 ---
