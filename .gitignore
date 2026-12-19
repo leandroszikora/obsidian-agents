@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Agent local state
+.claude/settings.local.json
+.agents/local/
+
+# Obsidian local workspace state (if testing a sample vault)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.trash/
+
+# Logs & temp
+*.log
+tmp/
