@@ -1,64 +1,64 @@
-# AGENTS.md — Guía Multi-Agente (`obsidian-agents`)
+# AGENTS.md — Multi-Agent Guide (`obsidian-agents`)
 
-Este archivo es la **fuente única de verdad** de instrucciones para todos los agentes que colaboran en este repositorio (**Antigravity**, **Claude** y otros agentes compatibles). `CLAUDE.md` referencia directamente este archivo para evitar duplicación y desincronización.
-
----
-
-## Propósito del Proyecto
-
-**`obsidian-agents`** es un proyecto **público y open-source** que formaliza el uso de **Obsidian** como backend local y gestor de proyectos para personas que trabajan en sus propios proyectos o negocios con sus cuentas y agentes de IA (OpenAI, Anthropic, Gemini, etc.):
-
-1. **Para el humano**: visibilidad rápida y estructurada del estado de cada proyecto (incluyendo vistas con **Obsidian Bases**), 100% local y privado.
-2. **Para los agentes**: espacio persistente y compartido de memoria, decisiones, contexto y estado del proyecto, portable entre distintos agentes y proveedores.
+This file is the **single source of truth** for instructions shared across all AI agents collaborating in this repository (**Antigravity**, **Claude**, and other compatible agents). `CLAUDE.md` imports this file directly to prevent duplication and drift.
 
 ---
 
-## Separación Público vs. Privado (Dogfooding)
+## Project Purpose
 
-Este repositorio es **público**. Por lo tanto:
+**`obsidian-agents`** is a **public, open-source** project that formalizes **Obsidian** as a local-first backend and project manager for individuals building their own projects or businesses with their own AI accounts and agents (OpenAI, Anthropic, Gemini, etc.):
 
-- **En este repositorio**: solo vive el producto curado y reutilizable para la comunidad (`README.md`, `docs/ROADMAP.md`, `skills/`, `agents/`, `templates/`).
-- **En el vault local de Obsidian**: viven las ideas sueltas, notas de trabajo, logs de sesiones y el seguimiento operativo del proyecto (usando este mismo proyecto como caso de prueba real del backend).
-- **Regla**: nunca commitear notas personales, rutas privadas con datos sensibles ni lluvias de ideas sin curar en este repositorio.
+1. **For the human**: fast, structured visibility into each project's state (including **Obsidian Bases** views), 100% local and private.
+2. **For the agents**: a persistent, shared space for memory, decisions, domain concepts, planning specs, and project state, portable across agents and providers.
 
 ---
 
-## Estructura del Repositorio
+## Public vs. Private Separation (Dogfooding)
+
+This repository is **public**. Therefore:
+
+- **In this repository**: only curated, reusable community artifacts belong here (`README.md`, `docs/ROADMAP.md`, `skills/`, `agents/`, `templates/`).
+- **In the local Obsidian vault**: loose ideas, working notes, session logs, and day-to-day operational tracking live locally (using this project itself as a live dogfooding test case).
+- **Rule**: never commit personal notes, private paths containing sensitive data, or uncurated brainstorm dumps to this repository.
+
+---
+
+## Repository Structure
 
 ```text
 obsidian-agents/
-├── AGENTS.md              # Instrucciones compartidas (fuente única de verdad)
-├── CLAUDE.md              # Punto de entrada para Claude (importa AGENTS.md)
-├── README.md              # Visión general y propósito del proyecto
+├── AGENTS.md              # Shared instructions (single source of truth)
+├── CLAUDE.md              # Entry point for Claude (imports AGENTS.md)
+├── README.md              # Project overview and purpose
 ├── docs/
-│   └── ROADMAP.md         # Planificación pública por fases
-├── skills/                # Skills reutilizables (estándar Agent Skills: <nombre>/SKILL.md)
-├── agents/                # Definiciones de subagentes (higiene del vault, mantenimiento, etc.)
-├── templates/             # Estructura genérica de vault, notas y Obsidian Bases
+│   └── ROADMAP.md         # Public phased roadmap
+├── skills/                # Reusable skills (Agent Skills standard: <name>/SKILL.md)
+├── agents/                # Subagent definitions (vault hygiene, maintenance, etc.)
+├── templates/             # Generic vault structure, note templates, and Obsidian Bases
 ├── .agents/
-│   └── skills -> ../skills   # Descubrimiento automático para Antigravity
+│   └── skills -> ../skills   # Auto-discovery for Antigravity
 └── .claude/
-    └── skills -> ../skills   # Descubrimiento automático para Claude
+    └── skills -> ../skills   # Auto-discovery for Claude
 ```
 
 ---
 
-## Reglas de Compatibilidad Multi-Agente (Antigravity + Claude + otros)
+## Multi-Agent Compatibility Rules (Antigravity + Claude + Others)
 
-1. **Estándar común de Skills**:
-   - Toda skill vive en `skills/<nombre>/SKILL.md` siguiendo el formato estándar de frontmatter YAML (`name`, `description`) + instrucciones en Markdown.
-   - Evitar acoplar una skill a herramientas exclusivas de un solo agente o proveedor; cuando una herramienta difiera entre Antigravity y Claude, documentar el comportamiento esperado o el fallback.
-   - Nunca duplicar skills en `.agents/skills/` y `.claude/skills/`; ambos directorios apuntan por symlink a `skills/`.
-2. **Fuente única de verdad**:
-   - Cualquier cambio en reglas del proyecto se edita en `AGENTS.md`.
-   - El estado público del plan vive en `docs/ROADMAP.md`.
-3. **Subagentes**:
-   - Las definiciones de subagentes (por ejemplo, higiene del vault y validación de Bases) se documentan en `agents/` de forma agnóstica al runtime, con adaptadores mínimos si algún agente requiere formato específico.
+1. **Common Skills Standard**:
+   - Every skill lives in `skills/<name>/SKILL.md` using standard YAML frontmatter (`name`, `description`) and Markdown instructions.
+   - Avoid coupling skills to tools or environment variables exclusive to a single agent or provider; when behavior differs between Antigravity and Claude, document expected behavior or fallbacks.
+   - Never duplicate skills across `.agents/skills/` and `.claude/skills/`; both directories symlink to `skills/`.
+2. **Single Source of Truth**:
+   - Edit all shared project rules in `AGENTS.md`.
+   - Keep the public plan in `docs/ROADMAP.md`.
+3. **Subagents**:
+   - Document subagent definitions (e.g., vault hygiene and Base validation) in `agents/` in a runtime-agnostic format, adding minimal adapters only if a specific agent requires them.
 
 ---
 
-## Convenciones de Trabajo
+## Working Conventions
 
-- **Idioma**: documentación del proyecto en español (manteniendo términos técnicos estándar como *vault*, *skill*, *subagent*, *frontmatter*, *Bases*).
-- **Commits**: mensajes claros y descriptivos en formato Conventional Commits (`feat:`, `docs:`, `chore:`, `fix:`).
-- **Alcance por fase**: respetar el alcance definido en `docs/ROADMAP.md`. Las ideas emergentes o exploratorias se registran en el vault local de Obsidian antes de pasarlas al roadmap público.
+- **Language**: all repository documentation, code, skills, templates, and commit messages **must be written in English** (regardless of the language used in chat with the user).
+- **Commits**: clear, descriptive messages using Conventional Commits (`feat:`, `docs:`, `chore:`, `fix:`).
+- **Phase Scope**: respect the scope defined in `docs/ROADMAP.md`. Capture exploratory or out-of-scope ideas in the local Obsidian vault before promoting them to the public roadmap.

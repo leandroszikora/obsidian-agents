@@ -1,65 +1,65 @@
 # Roadmap — `obsidian-agents`
 
-Planificación incremental para construir un backend local de proyectos sobre **Obsidian** pensado para trabajo individual con múltiples agentes de IA (**Antigravity**, **Claude**, **OpenAI/Codex**, **Gemini**, etc.).
+Incremental plan to build a local-first project backend on **Obsidian** designed for solo work with multiple AI agents (**Antigravity**, **Claude**, **OpenAI/Codex**, **Gemini**, etc.).
 
 ---
 
-## Fase 1 — Configuración del Repositorio Público y Propósito *(Completada)*
+## Phase 1 — Public Repository Setup & Purpose *(Completed)*
 
-**Objetivo**: Dejar lista la base pública del repositorio para trabajar en modo multi-agente y formalizar el propósito del proyecto.
+**Goal**: Establish a clean multi-agent repository foundation and formalize the project's purpose.
 
-- [x] Clonar y conectar el repositorio `leandroszikora/obsidian-agents`.
-- [x] Configurar la base multi-agente compartida (`AGENTS.md` + `CLAUDE.md`).
-- [x] Preparar el layout común con symlinks para skills (`.agents/skills` y `.claude/skills` -> `skills/`).
-- [x] Definir la separación entre repositorio público (producto curado) y vault local de Obsidian (ideas, notas de trabajo y dogfooding).
-- [x] Registrar el propósito del proyecto en `README.md` y el plan en `docs/ROADMAP.md`.
-
----
-
-## Fase 2 — Template Genérico, Modelo de Planificación (OpenSpec) y Vault de Prueba *(Siguiente)*
-
-**Objetivo**: Formalizar el núcleo genérico del vault (extraído de vaults reales en producción) y validarlo creando el primer vault local para gestionar este mismo proyecto.
-
-- [ ] Formalizar en `templates/` el **núcleo genérico del vault**:
-  - `00-Inbox/` (captura rápida y handoffs entre sesiones).
-  - **Propósito y Objetivos** (norte del proyecto y criterios de éxito).
-  - **Estado** (tablero/roadmap vivo alimentado por Obsidian Bases).
-  - **Decisiones** (`AAAA-MM-DD Título.md`, el *por qué* de cada decisión).
-  - **Conceptos** (glosario y modelos mentales del dominio para dar contexto compartido al humano y a los agentes).
-  - **Planificación y Specs locales** (flujo inspirado en **OpenSpec**: *Explore → Propose → Review → Apply → Verify → Archive*, con `proposal`, `specs` vivas/delta, `design` y `tasks` 100% locales en Markdown + frontmatter).
-  - `99-Meta/` (`Convenciones del vault.md`, `MOC`, `Plantillas/` y `Bases/` incluyendo `Higiene.base`).
-- [ ] Definir el contrato de datos (frontmatter YAML, vocabulario controlado en `kebab-case`, fechas `AAAA-MM-DD`, wikilinks entre comillas, notas vivas vs. snapshots).
-- [ ] Crear el **vault local de prueba** para gestionar `obsidian-agents` (dogfooding) y volcar ahí las ideas, conceptos y seguimiento operativo.
+- [x] Clone and connect the `leandroszikora/obsidian-agents` repository.
+- [x] Set up shared multi-agent instructions (`AGENTS.md` + `CLAUDE.md`).
+- [x] Configure shared skill discovery via symlinks (`.agents/skills` and `.claude/skills` -> `skills/`).
+- [x] Define the separation between the public repository (curated product) and the local Obsidian vault (working ideas, notes, and dogfooding).
+- [x] Document the project purpose in `README.md` and phased plan in `docs/ROADMAP.md`.
 
 ---
 
-## Fase 3 — Skills Core Multi-Agente
+## Phase 2 — Generic Vault Template, Local Planning Model (OpenSpec) & Dogfooding Vault *(Next)*
 
-**Objetivo**: Implementar las skills fundamentales bajo el estándar común `skills/<nombre>/SKILL.md` (compatibles con Antigravity, Claude y otros agentes).
+**Goal**: Formalize the generic vault core (distilled from battle-tested local vaults) and validate it by creating the first local vault to manage this project itself.
 
-- [ ] **Skill Scaffolder (`init-vault`) en dos etapas**:
-  1. **Descubrimiento iterativo (*back-and-forth*)**: conversar con la persona para capturar y refinar el **propósito** y los **objetivos** concretos del proyecto hasta confirmarlos.
-  2. **Generación del vault**: a partir del propósito confirmado y del núcleo genérico (`templates/`), instanciar la estructura particular (carpetas de dominio, sección de **Conceptos** inicial, **Estado**, **Decisiones**, **Planificación/Specs**, Bases y plantillas).
-- [ ] **Skill de Planificación local (estilo OpenSpec)**: gestionar el ciclo de cambios (`propose`, `apply`, `verify`, `archive`) dentro del vault de Obsidian, sincronizado con las vistas de Bases.
-- [ ] **Skill de Estado y Memoria (`project-sync`)**: lectura rápida de contexto al iniciar sesión y persistencia estructurada de avances, decisiones y handoffs entre agentes.
-- [ ] Verificar compatibilidad real en Antigravity y Claude.
-
----
-
-## Fase 4 — Subagentes de Higiene y Mantenimiento del Vault
-
-**Objetivo**: Automatizar el cuidado continuo del vault para que siga limpio y útil con el uso diario de múltiples agentes.
-
-- [ ] **Subagente / Skill `mantener-vault` (Vault Hygiene)** agnóstico de agente: auditar wikilinks rotos, frontmatter, estados en prosa, fechas inválidas, rutas en backticks, notas huérfanas, frescura de estado e inbox viejo (reporta y pregunta antes de editar), complementando a `Higiene.base`.
-- [ ] **Subagente `memory-gardener` (State Compactor)**: resumir logs extensos, archivar cambios/ítems cerrados y mantener liviano el contexto de arranque.
-- [ ] Definir rutinas de ejecución (manuales, al cierre de hitos o programadas).
+- [ ] Formalize the **generic vault core** in `templates/`:
+  - `00-Inbox/` (quick capture and cross-session handoffs).
+  - **Purpose & Objectives** (project north star and success criteria).
+  - **Status** (live dashboard/roadmap powered by embedded Obsidian Bases views).
+  - **Decisions** (`YYYY-MM-DD Title.md`, recording *why* decisions were made).
+  - **Concepts** (domain glossary and mental models providing shared context for both human and agents).
+  - **Local Planning & Specs** (an **OpenSpec**-inspired workflow: *Explore → Propose → Review → Apply → Verify → Archive*, with `proposal`, living/delta `specs`, `design`, and `tasks` stored 100% locally in Markdown + frontmatter).
+  - `99-Meta/` (vault conventions, MOC, note templates, and Obsidian Bases including a continuous hygiene base).
+- [ ] Define the data contract (YAML frontmatter schema, controlled `kebab-case` status vocabularies, ISO `YYYY-MM-DD` dates, quoted wikilinks in YAML, living notes vs. immutable snapshots).
+- [ ] Create the **local dogfooding vault** to manage `obsidian-agents` and move working ideas, concepts, and operational tracking there.
 
 ---
 
-## Fase 5 — Validación End-to-End y Publicación Comunitaria
+## Phase 3 — Core Multi-Agent Skills
 
-**Objetivo**: Probar el flujo completo en proyectos reales y facilitar su adopción por parte de la comunidad.
+**Goal**: Implement core skills using the common `skills/<name>/SKILL.md` standard (compatible with Antigravity, Claude, and other agents).
 
-- [ ] Probar un flujo real multi-agente (Antigravity + Claude compartiendo el mismo vault local).
-- [ ] Pulir documentación, ejemplos y guía de inicio rápido para la comunidad.
-- [ ] Empaquetar como plugin/bundle fácil de instalar en cualquier entorno local.
+- [ ] **Two-Stage Scaffolder Skill (`init-vault`)**:
+  1. **Interactive Discovery (back-and-forth)**: interview the user to capture, challenge, and confirm the project's **purpose** and concrete **objectives** before creating any files.
+  2. **Vault Generation**: instantiate a tailored vault structure from the generic core (`templates/`), including domain folders, initial **Concepts**, **Status**, **Decisions**, **Planning/Specs**, Bases, and templates.
+- [ ] **Local Spec-Driven Planning Skill (OpenSpec-inspired)**: manage the change lifecycle (`propose`, `apply`, `verify`, `archive`) directly inside the Obsidian vault, synced with Obsidian Bases views.
+- [ ] **State & Memory Sync Skill (`project-sync`)**: fast context loading at session start and structured persistence of progress, decisions, and agent handoffs.
+- [ ] Verify end-to-end compatibility in both Antigravity and Claude.
+
+---
+
+## Phase 4 — Vault Hygiene & Maintenance Subagents
+
+**Goal**: Automate ongoing vault care so it stays clean and reliable under heavy multi-agent usage.
+
+- [ ] **Agent-Agnostic Vault Hygiene Subagent / Skill (`maintain-vault`)**: audit broken wikilinks, missing frontmatter, prose statuses, invalid dates, backtick paths that should be wikilinks, orphan notes, stale status, and aging inbox items (report first and confirm before modifying), complementing the continuous hygiene Base.
+- [ ] **Memory Gardener / State Compactor Subagent**: summarize long session logs, archive closed changes/items, and keep startup context lean.
+- [ ] Define execution routines (on-demand, milestone close, or scheduled).
+
+---
+
+## Phase 5 — End-to-End Validation & Community Release
+
+**Goal**: Validate the complete workflow on real projects and make it easy for the community to adopt.
+
+- [ ] Run a real multi-agent workflow (Antigravity + Claude sharing the same local Obsidian vault).
+- [ ] Polish documentation, examples, and quick-start guides for the community.
+- [ ] Package as an easy-to-install plugin/bundle for local environments.

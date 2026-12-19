@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Notas específicas para Claude
+## Claude-Specific Notes
 
-- Todas las reglas compartidas, estructura del repositorio y convenciones multi-agente viven en `AGENTS.md`.
-- Las skills del proyecto están disponibles vía `.claude/skills` (symlink a `skills/`).
+- All shared rules, repository structure, and multi-agent conventions live in `AGENTS.md`.
+- Project skills are exposed via `.claude/skills` (symlinked to `skills/`).

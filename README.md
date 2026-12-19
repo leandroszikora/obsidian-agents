@@ -1,34 +1,35 @@
 # obsidian-agents
 
-**Obsidian como backend local y gestor de proyectos para trabajo individual con múltiples agentes de IA.**
+**Obsidian as a local-first backend and project manager for solo work with multiple AI agents.**
 
-## ¿Por qué existe este proyecto?
+## Why This Project Exists
 
-Si trabajás en equipo, ya existen herramientas como **Linear** o **Jira**.
-Pero si sos una persona con tus propios proyectos, ideas o un negocio que estás construyendo por tu cuenta —usando tus propias cuentas y agentes de IA (**Antigravity**, **Claude**, **OpenAI/Codex**, **Gemini**, etc.)— necesitás un **backend local, privado y persistente** que sea tuyo.
+If you work in a team, tools like **Linear** or **Jira** already solve shared project management.
+If you are an individual building your own projects, ideas, or business using your own AI accounts and agents (**Antigravity**, **Claude**, **OpenAI/Codex**, **Gemini**, etc.), you need a **local, private, persistent backend** that you fully own.
 
-**`obsidian-agents`** formaliza el uso de **Obsidian** como ese backend con dos consumidores de primera clase:
+**`obsidian-agents`** formalizes **Obsidian** as that backend with two first-class consumers:
 
-1. **Para vos (Project Management local)**
-   - Ver rápidamente el estado de cada proyecto, sus prioridades, decisiones y próximos pasos desde tu herramienta de todos los días.
-   - Usar **Obsidian Bases** para tener vistas dinámicas y tableros sin depender de plataformas externas.
+1. **For You (Local Project Management)**
+   - Quickly see the status of every project, its priorities, decisions, and next steps inside your daily tool.
+   - Use **Obsidian Bases** for dynamic dashboards and filterable views without relying on external SaaS platforms.
 
-2. **Para tus agentes de IA (Memoria y Estado Compartido)**
-   - Un espacio persistente en Markdown local donde distintos agentes (sin quedar atado a un solo proveedor) puedan leer contexto y guardar memoria, avances y handoffs de forma consistente.
+2. **For Your AI Agents (Shared Persistent Memory & State)**
+   - A local Markdown-based workspace where different agents—without vendor lock-in—can read shared context and persist memory, progress, decisions, and handoffs consistently.
 
-## Pilares del Proyecto
+## Core Pillars
 
-- **Template genérico + Skill generadora**: a partir de una estructura base reutilizable, una skill adapta y genera la estructura de vault particular para el propósito y tipo de proyecto que quieras encarar.
-- **Skills compatibles entre agentes**: formato estándar `skills/<nombre>/SKILL.md`, listo para **Antigravity** y **Claude** (y adaptable a cualquier agente que soporte Agent Skills).
-- **Subagentes de higiene y mantenimiento**: mantenimiento continuo del vault (consistencia de frontmatter, integridad de **Obsidian Bases**, detección de notas huérfanas y compactación de memoria).
-- **Dogfooding real**: este mismo proyecto se gestiona usando un vault local de Obsidian como caso de prueba vivo, manteniendo en este repositorio público solo el producto curado (skills, subagentes, templates y documentación).
+- **Generic Core Template + Interactive Scaffolder Skill**: A two-stage scaffolder skill that first captures and refines your project's **purpose and objectives** through an interactive back-and-forth, and then instantiates a tailored vault structure on top of a reusable generic core (`templates/`).
+- **Cross-Agent Compatible Skills**: Standard `skills/<name>/SKILL.md` format discovered automatically by **Antigravity** and **Claude** (and adaptable to any agent supporting Agent Skills).
+- **Local Spec-Driven Planning**: An **OpenSpec**-inspired planning workflow (*Explore → Propose → Review → Apply → Verify → Archive*) living 100% locally inside the Obsidian vault.
+- **Vault Hygiene & Maintenance Subagents**: Continuous vault health powered by `Hygiene.base` (passive checks) and agent-agnostic hygiene subagents (broken wikilinks, frontmatter compliance, stale state, orphan notes, memory compaction).
+- **Real Dogfooding**: This repository itself is managed using a local Obsidian vault as a live test case, keeping only curated, community-ready artifacts in this public repo.
 
-## Documentación
+## Documentation
 
-- [AGENTS.md](./AGENTS.md) — Convenciones y reglas multi-agente (fuente única de verdad; importado por [CLAUDE.md](./CLAUDE.md)).
-- [docs/ROADMAP.md](./docs/ROADMAP.md) — Planificación por fases.
+- [AGENTS.md](./AGENTS.md) — Shared multi-agent instructions and conventions (single source of truth; imported by [CLAUDE.md](./CLAUDE.md)).
+- [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased project roadmap.
 
-## Estado Actual
+## Current Status
 
-- **Fase 1 (Configuración del repositorio público y propósito)**: completada.
-- Próximo paso: relevar estructura base y arrancar el vault local de prueba (**Fase 2** en [docs/ROADMAP.md](./docs/ROADMAP.md)).
+- **Phase 1 (Public repository setup and purpose)**: Completed.
+- **Next**: Formalize the generic vault template and bootstrap the local dogfooding vault (**Phase 2** in [docs/ROADMAP.md](./docs/ROADMAP.md)).
