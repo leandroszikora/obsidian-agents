@@ -47,6 +47,8 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
   2. **Lean Vault Generation**: instantiate `templates/` tailored to the confirmed purpose, seeding `PROJECT.md`, `NOW.md`, and *only* the genuine domain concepts that emerged during discovery (no empty boilerplate).
 - [ ] **Work & Local Spec Skill (`work-flow`)**: create lightweight work items, escalate complex ones into OpenSpec-inspired change folders (`propose → apply → verify → archive`), and keep `02-Knowledge/` and `03-Decisions/` in sync.
 - [x] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
+- [x] **Project Status Skill (`project-status`)**: answer scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
+- [x] **Status Reporter Subagent (`status-reporter`)**: return a short, linked brief for status questions that need note bodies; read-only.
 - [ ] Verify end-to-end compatibility in both Antigravity and Claude Code (Claude.ai/Desktop via manual skill upload as a secondary target).
 
 ---

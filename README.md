@@ -37,6 +37,11 @@ If you are an individual building your own projects, ideas, or business using yo
 ## Skills
 
 - [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads only `NOW.md` for a cold start; close mode overwrites the session handoff, refreshes the active work and decision lists, and keeps `NOW.md` within 150 lines.
+- [`project-status`](./skills/project-status/SKILL.md) — Answers scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
+
+## Subagents
+
+- [`status-reporter`](./agents/status-reporter.md) — Read-only subagent that returns a short brief with wikilinks when a status question needs note bodies.
 
 ## Documentation & Templates
 
