@@ -3,6 +3,10 @@
 
 Usage: vault_health.py VAULT [--json [PATH]] [--note [PATH]] [--strict] [--today YYYY-MM-DD]
 
+A vault with localized property names describes them in the optional
+99-Meta/obsidian-agents.json mapping (type_key, status_key, updated_key,
+created_key, work_types, status_map), the same file hub-sync reads.
+
 Python 3 standard library only. Read-only by default; the only files it can
 write are the JSON report requested with --json and the generated Health note
 requested with --note (which refuses to overwrite a file without its marker).
@@ -11,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fnmatch
 import json
 import os
 import re
@@ -55,6 +60,7 @@ SEVERITY = dict(CHECKS)
 NON_NOTE_NAMES = {"agents.md", "claude.md"}
 ORPHAN_EXEMPT_NAMES = {"now.md", "project.md"} | NON_NOTE_NAMES
 GENERATED_MARKER = "<!-- generated-by: vault-health -->"
+CONFIG_REL = "99-Meta/obsidian-agents.json"
 
 WIKILINK = re.compile(r"(!?)\[\[([^\[\]\n]+?)\]\]")
 INLINE_CODE = re.compile(r"(`+)(.+?)\1", re.S)
@@ -71,12 +77,96 @@ SECRET_ASSIGNMENT = re.compile(
 PLACEHOLDER_VALUE = re.compile(r"^(\[\[|<|\{\{|\.\.\.|your[_-]|x{4,}|\*{4,})", re.I)
 
 
+class Mapping:
+    """A vault's own property names and values, mapped to the standard ones."""
+
+    def __init__(self, keys=None, work_types=None, status_map=None):
+        self.keys = {k: k for k in ("type", "status", "updated", "created")}
+        self.keys.update(keys or {})
+        self.work_types = work_types or {"work"}
+        self.status_map = status_map or {}
+
+    def key(self, canonical):
+        return self.keys.get(canonical, canonical)
+
+
+def load_mapping(root):
+    """Read the optional 99-Meta/obsidian-agents.json; return (Mapping, problem)."""
+    path = os.path.join(root, *CONFIG_REL.split("/"))
+    if not os.path.lexists(path):
+        return Mapping(), None
+    if os.path.islink(path) or not os.path.isfile(path):
+        return Mapping(), "%s is not a regular file" % CONFIG_REL
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return Mapping(), "invalid %s: %s" % (CONFIG_REL, exc)
+    if not isinstance(raw, dict):
+        return Mapping(), "%s must be a JSON object" % CONFIG_REL
+
+    def text(value):
+        return value.strip() if isinstance(value, str) and value.strip() else None
+
+    keys = {}
+    fields = raw.get("project_fields") if isinstance(raw.get("project_fields"), dict) else {}
+    # Configs written for hub-sync name the date key only under project_fields;
+    # a vault uses one word for it everywhere, so it stands in for updated_key.
+    if text(fields.get("updated")):
+        keys["updated"] = text(fields["updated"])
+    for canonical in ("type", "status", "updated", "created"):
+        name = canonical + "_key"
+        if name in raw:
+            if not text(raw[name]):
+                return Mapping(), "%s key '%s' must be a non-empty string" % (CONFIG_REL, name)
+            keys[canonical] = text(raw[name])
+
+    work_types = None
+    listed = raw.get("work_types", [raw["work_type"]] if "work_type" in raw else None)
+    if listed is not None:
+        if not isinstance(listed, list) or not listed or not all(text(x) for x in listed):
+            return Mapping(), "%s key 'work_types' must be a non-empty list of strings" % CONFIG_REL
+        work_types = {text(x).lower() for x in listed}
+
+    status_map = {}
+    if "status_map" in raw:
+        smap = raw["status_map"]
+        if not isinstance(smap, dict) or not all(
+                text(k) and text(v) for k, v in smap.items()):
+            return Mapping(), "%s key 'status_map' must map strings to strings" % CONFIG_REL
+        status_map = {text(k).lower(): text(v).lower() for k, v in smap.items()}
+    return Mapping(keys, work_types, status_map), None
+
+
 class Note:
-    def __init__(self, rel, text):
+    def __init__(self, rel, text, mapping=None):
         self.rel = rel
         self.text = text
         self.lines = text.splitlines()
-        self.fm, self.fm_lines, self.body_start = parse_frontmatter(self.lines)
+        self.raw_fm, self.fm_lines, self.body_start = parse_frontmatter(self.lines)
+        self.mapping = mapping or Mapping()
+        self.fm = self.canonical_frontmatter()
+
+    def canonical_frontmatter(self):
+        """Frontmatter under standard keys, with work types and statuses mapped."""
+        fm = dict(self.raw_fm)
+        for canonical, local in self.mapping.keys.items():
+            if local != canonical:
+                fm.pop(canonical, None)
+                if local in self.raw_fm:
+                    fm[canonical] = self.raw_fm[local]
+        ntype = fm.get("type")
+        if ntype and ntype[0].lower() in self.mapping.work_types:
+            fm["type"] = ("work",) + ntype[1:]
+            status = fm.get("status")
+            if status and status[0].lower() in self.mapping.status_map:
+                fm["status"] = (self.mapping.status_map[status[0].lower()],) + status[1:]
+        return fm
+
+    def raw(self, canonical):
+        """The value as written in the note, under the vault's own key."""
+        entry = self.raw_fm.get(self.mapping.key(canonical))
+        return entry[0] if entry else None
 
     @property
     def name(self):
@@ -205,8 +295,51 @@ class Index:
         return self.by_name.get(t, [])
 
 
+def load_ignored(root):
+    """Patterns from the vault's root .gitignore; negations are not supported."""
+    try:
+        with open(os.path.join(root, ".gitignore"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return []
+    patterns = []
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith(("#", "!")):
+            continue
+        dir_only = line.endswith("/")
+        line = line.strip("/").lower()
+        if line:
+            patterns.append((line, dir_only))
+    return patterns
+
+
+def is_ignored(target, patterns):
+    """True when a path-style link points into a gitignored file or folder.
+
+    Such targets are often missing on purpose (a clone without the local-only
+    folder), so a missing hit there is not a broken link.
+    """
+    parts = [p for p in target.lower().replace("\\", "/").split("/") if p]
+    if len(parts) < 2 or not patterns:
+        return False
+    for i in range(len(parts)):
+        last = i == len(parts) - 1
+        prefix = "/".join(parts[:i + 1])
+        names = [parts[i]] + ([parts[i] + ".md"] if last else [])
+        paths = [prefix] + ([prefix + ".md"] if last else [])
+        for pattern, dir_only in patterns:
+            if dir_only and last:
+                continue
+            candidates = paths if "/" in pattern else names
+            if any(fnmatch.fnmatchcase(c, pattern) for c in candidates):
+                return True
+    return False
+
+
 def link_target(raw):
-    target = raw.split("|", 1)[0].split("#", 1)[0].split("^", 1)[0]
+    # Inside a Markdown table the alias pipe must be escaped: [[note\|alias]].
+    target = raw.replace("\\|", "|").split("|", 1)[0].split("#", 1)[0].split("^", 1)[0]
     return target.strip()
 
 
@@ -221,6 +354,9 @@ def run_checks(root, today):
         findings.append({"check": check, "severity": SEVERITY[check],
                          "path": rel, "line": line, "message": message})
 
+    mapping, problem = load_mapping(root)
+    if problem:
+        print("warning: %s; using standard property names" % problem, file=sys.stderr)
     files = []
     notes = []
     for rel, checked in walk(root):
@@ -232,9 +368,10 @@ def run_checks(root, today):
             # auditing them so their own links do not clear orphans or loop.
             if has_generator_marker(text):
                 continue
-            notes.append(Note(rel, text))
+            notes.append(Note(rel, text, mapping))
     index = Index(files)
     vocab = load_vocab(root)
+    ignored = load_ignored(root)
     inbound = {}
 
     for note in notes:
@@ -247,7 +384,7 @@ def run_checks(root, today):
                 continue
             hits = index.resolve(target)
             line = line_of(masked, m.start())
-            if not hits:
+            if not hits and not is_ignored(target, ignored):
                 kind = "embed" if m.group(1) else "wikilink"
                 add("broken-link", note.rel, line, "broken %s [[%s]]" % (kind, target))
             for hit in hits:
@@ -315,23 +452,30 @@ def parse_date(value):
 
 
 def check_frontmatter(note, vocab, today, add):
+    key = note.mapping.key
     missing = [k for k in REQUIRED if k not in note.fm or not note.fm[k][0]]
-    for key in missing:
-        add("missing-field", note.rel, None, "missing frontmatter field '%s'" % key)
+    for name in missing:
+        add("missing-field", note.rel, None, "missing frontmatter field '%s'" % key(name))
     status = note.get("status")
     ntype = note.get("type")
+    raw_status = note.raw("status")
+    raw_type = note.raw("type")
     if status:
-        if re.search(r"\s", status):
+        # A Vault Conventions table may list the vault's own type words; the
+        # mapped standard type is checked otherwise.
+        known = [(t, s) for t, s in ((raw_type, raw_status), (ntype, status)) if t in vocab]
+        if re.search(r"\s", raw_status):
             add("status-vocabulary", note.rel, note.fm["status"][1],
-                "status '%s' contains spaces; use one kebab-case token" % status)
-        elif ntype in vocab and status not in vocab[ntype]:
+                "%s '%s' contains spaces; use one kebab-case token" % (key("status"), raw_status))
+        elif known and not any(s in vocab[t] for t, s in known):
             add("status-vocabulary", note.rel, note.fm["status"][1],
-                "status '%s' is not allowed for type '%s'" % (status, ntype))
-    for key in DATE_KEYS:
-        value = note.get(key)
+                "%s '%s' is not allowed for %s '%s'"
+                % (key("status"), raw_status, key("type"), raw_type))
+    for name in DATE_KEYS:
+        value = note.get(name)
         if value and value != PLACEHOLDER_DATE and parse_date(value) is None:
-            add("bad-date", note.rel, note.fm[key][1],
-                "%s '%s' is not a valid YYYY-MM-DD date" % (key, value))
+            add("bad-date", note.rel, note.fm[name][1],
+                "%s '%s' is not a valid YYYY-MM-DD date" % (key(name), value))
     if ntype == "decision" and status == "superseded":
         entry = note.fm.get("superseded_by")
         if not entry or not (entry[0] or entry[2]):

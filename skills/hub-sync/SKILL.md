@@ -123,7 +123,7 @@ Vaults with localized keys or different folder names add `99-Meta/obsidian-agent
 }
 ```
 
-Every key is optional and falls back to the standard `obsidian-agents` defaults.
+Every key is optional and falls back to the standard `obsidian-agents` defaults. The `maintain-vault` health checker reads the same file, so mapped vaults are audited under their own property names; it also accepts `updated_key` and `created_key` (see that skill).
 
 ## 5. Dashboard (`Projects.base`)
 
