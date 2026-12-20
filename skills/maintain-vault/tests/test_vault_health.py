@@ -157,5 +157,75 @@ class VaultHealthTest(unittest.TestCase):
         self.assertIn("| Warnings | 0 |", content)
 
 
+MAPPED = os.path.join(HERE, "fixture-vault-mapped")
+# Every finding the mapped fixture may produce, as (check, path, line, message).
+# The vault writes tipo/estado/actualizado and Spanish work statuses, declared in
+# 99-Meta/obsidian-agents.json; only the planted defects may be reported.
+MAPPED_EXPECTED = {
+    ("broken-link", "PROJECT.md", 14, "broken wikilink [[Falta]]"),
+    ("broken-link", "PROJECT.md", 17, "broken wikilink [[otro/Perdida]]"),
+    ("missing-field", "01-Backlog/05 Sin Estado.md", None,
+     "missing frontmatter field 'estado'"),
+    ("status-vocabulary", "01-Backlog/03 Estado Raro.md", 3,
+     "estado 'pausado' is not allowed for tipo 'tarea'"),
+    ("bad-date", "01-Backlog/04 Sin Fecha.md", 4,
+     "actualizado '18/12/2026' is not a valid YYYY-MM-DD date"),
+}
+
+
+class MappedVaultTest(unittest.TestCase):
+    """Intent: a vault that names its properties in its own language through
+    99-Meta/obsidian-agents.json, writes table aliases as [[note\\|alias]] and
+    links into a gitignored local-only folder gets no false errors (OBA-21).
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.vault = os.path.join(self.tmp, "vault")
+        shutil.copytree(MAPPED, self.vault)
+
+    def findings(self):
+        path = os.path.join(self.tmp, "report.json")
+        proc = run(self.vault, "--json", path)
+        with open(path) as fh:
+            report = json.load(fh)
+        return proc, {(f["check"], f["path"], f["line"], f["message"])
+                      for f in report["findings"]}
+
+    def test_mapped_keys_aliases_and_ignored_links_leave_only_planted_defects(self):
+        proc, found = self.findings()
+        self.assertEqual(found, MAPPED_EXPECTED)
+        self.assertEqual(proc.stderr, "")
+
+    def test_without_the_mapping_the_standard_keys_are_required(self):
+        os.remove(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"))
+        _, found = self.findings()
+        self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
+                       "missing frontmatter field 'type'"), found)
+        self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
+                       "missing frontmatter field 'updated'"), found)
+
+    def test_links_into_a_folder_no_longer_gitignored_are_broken(self):
+        os.remove(os.path.join(self.vault, ".gitignore"))
+        _, found = self.findings()
+        broken = {f[3] for f in found if f[0] == "broken-link"}
+        self.assertEqual(broken, {
+            "broken wikilink [[Falta]]",
+            "broken wikilink [[otro/Perdida]]",
+            "broken wikilink [[privado/Clientes]]",
+            "broken wikilink [[privado/notas/Acta.md]]",
+        })
+
+    def test_an_invalid_mapping_warns_and_falls_back_to_standard_keys(self):
+        with open(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"), "w") as fh:
+            fh.write('{"type_key": ""}')
+        proc, found = self.findings()
+        self.assertIn("warning: 99-Meta/obsidian-agents.json key 'type_key' must be a "
+                      "non-empty string; using standard property names", proc.stderr)
+        self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
+                       "missing frontmatter field 'type'"), found)
+
+
 if __name__ == "__main__":
     unittest.main()

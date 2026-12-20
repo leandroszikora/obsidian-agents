@@ -53,7 +53,7 @@ obsidian-agents/
 │   │   ├── SKILL.md
 │   │   ├── pre-commit-hook.md       # Optional git hook for vaults kept in git
 │   │   ├── scripts/vault_health.py  # Read-only checker (Python 3 stdlib), 12 checks
-│   │   └── tests/                   # Unit tests and a fixture vault with one defect per check
+│   │   └── tests/                   # Unit tests, a fixture vault with one defect per check, and a mapped (Spanish-key) fixture
 │   ├── project-status/              # Scoped status answers from frontmatter only
 │   │   └── SKILL.md
 │   └── session-sync/                # Session start/close: NOW.md cold start and handoff
