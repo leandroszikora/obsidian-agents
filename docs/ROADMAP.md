@@ -49,6 +49,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [x] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
 - [x] **Project Status Skill (`project-status`)**: answer scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 - [x] **Status Reporter Subagent (`status-reporter`)**: return a short, linked brief for status questions that need note bodies; read-only.
+- [x] **Add Section Skill (`add-section`)**: interview for a new vault section's purpose, then create its numbered folder, type and status vocabulary, template, and optional Base; refuse reused folder numbers or type names.
 - [ ] Verify end-to-end compatibility in both Antigravity and Claude Code (Claude.ai/Desktop via manual skill upload as a secondary target).
 
 ---

@@ -36,6 +36,7 @@ If you are an individual building your own projects, ideas, or business using yo
 
 ## Skills
 
+- [`add-section`](./skills/add-section/SKILL.md) — Interviews you about a new vault section's purpose, then creates its numbered folder, registers its type and status vocabulary, adds a template and optional Base, and refuses a reused folder number or type name.
 - [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads only `NOW.md` for a cold start; close mode overwrites the session handoff, refreshes the active work and decision lists, and keeps `NOW.md` within 150 lines.
 - [`project-status`](./skills/project-status/SKILL.md) — Answers scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 

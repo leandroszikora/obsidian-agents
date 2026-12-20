@@ -42,11 +42,13 @@ obsidian-agents/
 ├── docs/
 │   └── ROADMAP.md                   # Public phased roadmap (milestone summary)
 ├── skills/                          # Reusable skills (Agent Skills standard: <name>/SKILL.md)
-│   ├── session-sync/                # Session start/close: NOW.md cold start and handoff
-│   │   ├── SKILL.md
-│   │   └── handoff-format.md
-│   └── project-status/             # Scoped status answers from frontmatter only
-│       └── SKILL.md
+│   ├── add-section/                 # Interview-driven new numbered vault section
+│   │   └── SKILL.md
+│   ├── project-status/              # Scoped status answers from frontmatter only
+│   │   └── SKILL.md
+│   └── session-sync/                # Session start/close: NOW.md cold start and handoff
+│       ├── SKILL.md
+│       └── handoff-format.md
 ├── agents/                          # Subagent definitions (<name>.md)
 │   └── status-reporter.md           # Read-only linked status brief from note bodies
 ├── templates/
