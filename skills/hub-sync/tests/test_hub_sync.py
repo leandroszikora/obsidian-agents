@@ -1,11 +1,19 @@
 """Tests for hub_sync.py against English-keyed and Spanish-keyed fixture vaults.
 
-Intent: hub-sync must read a Hub registry note, open each registered vault
-read-only, read PROJECT.md hub fields and optional 99-Meta/obsidian-agents.json,
-count backlog items by mapped canonical status, read 99-Meta/health.json when
-present, write one generated note per project carrying its generator marker,
-and refuse to overwrite any existing note that lacks the marker (OBA-13 part 1).
+Intent:
+- hub-sync reads a Hub registry note, opens each registered vault read-only,
+  reads PROJECT.md hub fields and optional 99-Meta/obsidian-agents.json,
+  counts backlog items by mapped canonical status, reads 99-Meta/health.json
+  when present, writes one generated note per project carrying its generator
+  marker, and refuses to overwrite any existing note lacking the marker
+  (OBA-13 part 1).
+- hub-sync supports extended registry columns (Name, Key, Vault Path, Code Path,
+  Project, Remote) and an optional vault_root / vault_pattern layout check,
+  warning when a vault is outside the configured root or pattern, its folder
+  name differs from its registry name, its vault or code path is missing, or
+  the code repo's .obsidian-agents.local.json names a different vaultPath.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -59,7 +67,7 @@ class HubSyncTest(unittest.TestCase):
             "| Manual Only | - | |\n"
         )
 
-    def write_registry(self, table):
+    def write_registry(self, table, extra_frontmatter=""):
         path = os.path.join(self.hub, "99-Meta", "Vault Registry.md")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(
@@ -67,7 +75,8 @@ class HubSyncTest(unittest.TestCase):
                 "type: reference\n"
                 "status: active\n"
                 "updated: 2026-12-20\n"
-                "---\n\n"
+                + extra_frontmatter
+                + "---\n\n"
                 "# Vault Registry\n\n"
                 + table
             )
@@ -179,6 +188,161 @@ class HubSyncTest(unittest.TestCase):
         proc = run_sync(self.hub)
         self.assertEqual(proc.returncode, 2)
         self.assertIn("registry note not found", proc.stderr)
+
+
+class HubLayoutCheckTest(unittest.TestCase):
+    """Fixture tests for extended registry columns and layout/pairing warnings."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.projects_root = os.path.join(self.tmp, "projects")
+        self.hub = os.path.join(self.projects_root, "hub")
+        os.makedirs(os.path.join(self.hub, "99-Meta"), exist_ok=True)
+        os.makedirs(os.path.join(self.hub, "Projects"), exist_ok=True)
+
+        self.alpha_vault = os.path.join(self.projects_root, "alpha", "alpha-vault")
+        self.alpha_code = os.path.join(self.projects_root, "alpha", "alpha-app")
+        shutil.copytree(FIXTURE_EN, self.alpha_vault)
+        os.makedirs(self.alpha_code, exist_ok=True)
+        self.write_binding(self.alpha_code, self.alpha_vault)
+
+    def write_binding(self, code_dir, vault_path):
+        with open(os.path.join(code_dir, ".obsidian-agents.local.json"), "w", encoding="utf-8") as fh:
+            json.dump({"vaultPath": vault_path}, fh)
+
+    def write_registry(self, table, extra_frontmatter=""):
+        path = os.path.join(self.hub, "99-Meta", "Vault Registry.md")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "---\n"
+                "type: reference\n"
+                "status: active\n"
+                "updated: 2026-12-20\n"
+                + extra_frontmatter
+                + "---\n\n"
+                "# Vault Registry\n\n"
+                + table
+            )
+
+    def test_matching_layout_and_code_binding_pass_strict_read_only(self):
+        before_vault = snapshot_tree(self.alpha_vault)
+        before_code = snapshot_tree(self.alpha_code)
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            "| alpha-vault | ALP | `../alpha/alpha-vault` | `../alpha/alpha-app` | alpha | `example/alpha-app` |\n",
+            extra_frontmatter=(
+                f"vault_root: {self.projects_root}\n"
+                "vault_pattern: <root>/<project>/<project>-vault\n"
+            ),
+        )
+
+        proc = run_sync(self.hub, "--strict")
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertIn("Hub sync complete: 1 synced, 0 warnings", proc.stdout)
+        with open(os.path.join(self.hub, "Projects", "Alpha App.md"), encoding="utf-8") as fh:
+            note = fh.read()
+        self.assertIn('key: "ALP"', note)
+        self.assertEqual(snapshot_tree(self.alpha_vault), before_vault)
+        self.assertEqual(snapshot_tree(self.alpha_code), before_code)
+
+    def test_warns_when_vault_is_outside_configured_root(self):
+        outside_vault = os.path.join(self.tmp, "elsewhere", "alpha-vault")
+        shutil.copytree(FIXTURE_EN, outside_vault)
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            f"| alpha-vault | ALP | `{outside_vault}` | - | alpha | `example/alpha-app` |\n",
+            extra_frontmatter=(
+                f"vault_root: {self.projects_root}\n"
+                "vault_pattern: <root>/<project>/<project>-vault\n"
+            ),
+        )
+
+        proc = run_sync(self.hub)
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("is outside configured root", proc.stderr)
+        strict = run_sync(self.hub, "--strict")
+        self.assertEqual(strict.returncode, 1)
+
+    def test_warns_when_vault_does_not_match_layout_pattern(self):
+        misplaced_vault = os.path.join(self.projects_root, "alpha", "custom-vault")
+        shutil.copytree(FIXTURE_EN, misplaced_vault)
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            "| custom-vault | ALP | `../alpha/custom-vault` | - | alpha | `example/alpha-app` |\n",
+            extra_frontmatter=(
+                f"vault_root: {self.projects_root}\n"
+                "vault_pattern: <root>/<project>/<project>-vault\n"
+            ),
+        )
+
+        proc = run_sync(self.hub)
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("does not match layout pattern", proc.stderr)
+        strict = run_sync(self.hub, "--strict")
+        self.assertEqual(strict.returncode, 1)
+
+    def test_warns_when_vault_folder_name_differs_from_registry_name(self):
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            "| renamed-vault | ALP | `../alpha/alpha-vault` | - | alpha | `example/alpha-app` |\n"
+        )
+
+        proc = run_sync(self.hub)
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("vault folder name 'alpha-vault' differs from registry name 'renamed-vault'", proc.stderr)
+        strict = run_sync(self.hub, "--strict")
+        self.assertEqual(strict.returncode, 1)
+
+    def test_warns_when_vault_or_code_path_is_missing(self):
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            "| alpha-vault | ALP | `../alpha/alpha-vault` | `../alpha/missing-code` | alpha | `example/alpha-app` |\n"
+            "| ghost-vault | GHO | `../ghost/ghost-vault` | - | ghost | - |\n"
+        )
+
+        proc = run_sync(self.hub)
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("code directory not found:", proc.stderr)
+        self.assertIn("vault directory not found:", proc.stderr)
+        strict = run_sync(self.hub, "--strict")
+        self.assertEqual(strict.returncode, 1)
+
+    def test_warns_when_code_binding_names_different_vault_path(self):
+        other_vault = os.path.join(self.projects_root, "beta", "beta-vault")
+        self.write_binding(self.alpha_code, other_vault)
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            "| alpha-vault | ALP | `../alpha/alpha-vault` | `../alpha/alpha-app` | alpha | `example/alpha-app` |\n"
+        )
+
+        proc = run_sync(self.hub)
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("differs from registered vault path", proc.stderr)
+        strict = run_sync(self.hub, "--strict")
+        self.assertEqual(strict.returncode, 1)
+
+    def test_cli_flags_override_layout_root_and_pattern(self):
+        self.write_registry(
+            "| Name | Key | Vault Path | Code Path | Project | Remote |\n"
+            "|---|---|---|---|---|---|\n"
+            "| alpha-vault | ALP | `../alpha/alpha-vault` | - | alpha | `example/alpha-app` |\n"
+        )
+
+        proc = run_sync(
+            self.hub,
+            "--vault-root", self.projects_root,
+            "--vault-pattern", "<root>/<name>",
+            "--strict",
+        )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("does not match layout pattern", proc.stderr)
 
 
 if __name__ == "__main__":
