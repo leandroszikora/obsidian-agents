@@ -58,7 +58,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 **Goal**: Automate ongoing vault care so it stays clean and reliable under heavy multi-agent usage.
 
-- [x] **Vault Health Checker & Skill (`maintain-vault`)**: a read-only, stdlib-only Python checker (`vault_health.py`, 12 checks, `--json` report at `99-Meta/health.json`, `--strict` for hooks) plus a skill that audits broken wikilinks, missing frontmatter, prose statuses, invalid dates, backtick paths that should be wikilinks, orphan notes, stale living notes, aging inbox items, and literal secrets (report first and confirm before modifying), complementing `Hygiene.base`. Includes an optional pre-commit hook.
+- [x] **Vault Health Checker & Skill (`maintain-vault`)**: a stdlib-only Python checker (`vault_health.py`, 12 checks, `--json` report at `99-Meta/health.json`, `--note` generated `99-Meta/Health.md` with overwrite guard, `--strict` for hooks) plus a skill that audits broken wikilinks, missing frontmatter, prose statuses, invalid dates, backtick paths that should be wikilinks, orphan notes, stale living notes, aging inbox items, and literal secrets (report first and confirm before modifying), complementing `Hygiene.base` via `99-Meta/Health View.md`. Includes an optional pre-commit hook and automatic refresh in `session-sync` close mode.
 - [ ] **Vault Hygiene Subagent (`vault-hygiene`)**: read-only agent that runs the checker and returns a ranked report.
 - [ ] **Memory Gardener / State Compactor Subagent**: keep `NOW.md` under its 150-line budget, archive closed work items, and ensure superseded decisions are properly linked.
 - [ ] Define execution routines (on-demand, milestone close, or scheduled).
