@@ -1,0 +1,76 @@
+---
+name: maintain-vault
+description: Audits an obsidian-agents vault with a read-only checker (broken wikilinks and embeds, missing frontmatter, statuses outside the vocabulary, non-ISO dates, unquoted YAML wikilinks, superseded decisions without a link, NOW.md over 150 lines, backtick note paths, orphans, stale living notes, aging inbox items, literal secrets), reports findings grouped by severity, and fixes them only after the user says yes. Use when the user asks to check, audit, clean, lint, or maintain the vault, asks about vault hygiene or health, or wants the health report refreshed.
+---
+
+# Maintain Vault
+
+Reports first, edits only after a yes. The checker is plain Python 3 (standard library only) and works without Obsidian, so any agent can run it.
+
+## 1. Locate the vault
+
+Same order as `session-sync`, stopping at the first that works:
+
+1. `vaultPath` from `.obsidian-agents.local.json` in the repository root (valid only if `<vaultPath>/NOW.md` and `<vaultPath>/99-Meta/` exist).
+2. The current folder, if it contains `NOW.md` and `99-Meta/`.
+3. Otherwise ask the user for the path. Never guess or search the disk, and never create a vault.
+
+Call it `<vault>`.
+
+## 2. Run the checker
+
+```bash
+python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --json
+```
+
+Use the script path relative to this skill's folder if the working directory is elsewhere. Options:
+
+| Option | Effect |
+|---|---|
+| `--json [PATH]` | Also write the machine-readable report. Without `PATH`, it goes to `<vault>/99-Meta/health.json`. Put the vault argument first. |
+| `--strict` | Exit 1 when there are errors (warnings never fail). Use in hooks and CI. |
+| `--today YYYY-MM-DD` | Date used for ages; for reproducible runs. |
+
+The script never edits notes. It skips `99-Meta/Templates/`, `.obsidian/`, other hidden folders and files, and symlinks. `AGENTS.md` and `CLAUDE.md` are not held to the frontmatter contract. Exit codes: 0 ok, 1 errors under `--strict`, 2 bad arguments.
+
+## 3. The 12 checks
+
+Errors (the vault contract is broken):
+
+1. `broken-link`: a `[[wikilink]]` or `![[embed]]` that resolves to no note or file. Code spans, code fences and HTML comments are ignored.
+2. `missing-field`: no `type`, `status` or `updated` in the frontmatter.
+3. `status-vocabulary`: `status` has spaces or is not allowed for the note's `type`. The vocabulary is read from the status table in `99-Meta/Vault Conventions.md`; unknown types are not checked.
+4. `bad-date`: `created`, `updated`, `date`, `due` or `closed` is not a valid `YYYY-MM-DD`.
+5. `unquoted-wikilink`: a wikilink in frontmatter that is not inside quotes.
+6. `superseded-without-link`: a `type: decision` with `status: superseded` and no `superseded_by`.
+7. `now-too-long`: `NOW.md` has more than 150 lines.
+12. `secret`: a literal key, token or password assignment. Output gives only the line and the length, never the value.
+
+Warnings (worth fixing, not breaking):
+
+8. `backtick-path`: a note path in backticks (for example `01-Work/Some Note.md`) that exists in the vault and should be a wikilink. Notes under `99-Meta/` are not scanned, since the conventions quote paths on purpose.
+9. `orphan`: a note nothing else links to. Root files, `99-Meta/` and `00-Inbox/` are exempt.
+10. `stale-living`: a `concept` or `spec` note, or any note with `nature: living`, not updated for more than 60 days. Snapshots and closed statuses (`archived`, `superseded`, `deprecated`, `done`, `discarded`) are never stale, so notes that are meant to stay still do not flood the list.
+11. `inbox-aging`: an item in `00-Inbox/` older than 14 days by `created` (or `updated` when `created` is absent).
+
+## 4. Report, then ask
+
+1. Show the score line (errors, warnings, notes checked), then the findings grouped by check, errors first, with `path:line` and the message.
+2. For each group, propose a concrete fix. Examples: quote the YAML wikilink; replace the spaced status with a vocabulary token and move the nuance to the note body; turn a backtick path into a `[[wikilink]]`; add `superseded_by` pointing to the superseding decision; ask the user whether a broken link should be created, retargeted or removed.
+3. Ask which groups to fix. **Do not edit anything before the user says yes.** Findings that need judgment (broken links, orphans, stale notes, inbox items, secrets) are asked about one by one.
+4. For a secret, do not copy the value anywhere. Tell the user to rotate it and offer to replace it with a reference to where it is kept.
+5. Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` before the first edit, and follow them.
+
+## 5. After fixing
+
+Re-run the checker with `--json`, so `99-Meta/health.json` reflects the vault as it is now, and report the new score next to the old one. Mention anything left for the user.
+
+## Optional: pre-commit hook
+
+For vaults kept in git, see [pre-commit-hook.md](./pre-commit-hook.md).
+
+## Rules
+
+- Never edit `99-Meta/Templates/` placeholders to satisfy the checker.
+- Never move, delete or rename notes in this skill; hand that to the user or a maintenance agent that asks first.
+- Do not rely on `.base` files or the Obsidian CLI.

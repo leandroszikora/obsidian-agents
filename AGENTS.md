@@ -44,6 +44,11 @@ obsidian-agents/
 ├── skills/                          # Reusable skills (Agent Skills standard: <name>/SKILL.md)
 │   ├── add-section/                 # Interview-driven new numbered vault section
 │   │   └── SKILL.md
+│   ├── maintain-vault/              # Vault health audit: report first, fix only after a yes
+│   │   ├── SKILL.md
+│   │   ├── pre-commit-hook.md       # Optional git hook for vaults kept in git
+│   │   ├── scripts/vault_health.py  # Read-only checker (Python 3 stdlib), 12 checks
+│   │   └── tests/                   # Unit tests and a fixture vault with one defect per check
 │   ├── project-status/              # Scoped status answers from frontmatter only
 │   │   └── SKILL.md
 │   └── session-sync/                # Session start/close: NOW.md cold start and handoff
