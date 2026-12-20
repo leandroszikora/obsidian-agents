@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-19T12:00:00Z",
+  "as_of": "2026-12-19",
+  "score": {
+    "errors": 0,
+    "warnings": 2,
+    "notes_checked": 9
+  },
+  "by_check": {},
+  "findings": []
+}

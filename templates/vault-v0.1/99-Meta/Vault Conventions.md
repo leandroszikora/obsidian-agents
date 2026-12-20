@@ -59,7 +59,8 @@ superseded_by: "[[New Decision]]"  # required when status: superseded
 | `concept` | `active` · `draft` · `deprecated` |
 | `spec` | `active` · `draft` · `superseded` |
 | `decision` | `active` · `superseded` |
-| `project`, `state`, `reference` | `active` · `archived` |
+| `project` | `active` · `paused` · `archived` |
+| `state`, `reference` | `active` · `archived` |
 
 **Rules enforced by `Hygiene.base`:**
 1. **`status` must be a single kebab-case token with no spaces.** Put nuance on the first line of the note body, never inside `status`.
@@ -89,3 +90,43 @@ There is **one** work tracker: `01-Work/`.
 - Keep it **under ~150 lines**.
 - Overwrite `## Last Session Handoff` in place at the end of every session.
 - Only list **active** (`status: active`) non-negotiable decisions—remove superseded decisions immediately so agents never follow stale rules.
+
+---
+
+## 5. Hub Contract (Multi-Vault Sync)
+
+When a vault is tracked from a high-level Hub vault via `hub-sync`, it exposes its summary through `PROJECT.md` frontmatter:
+
+```yaml
+type: project
+name: "Project Name"
+status: active          # active | paused | archived
+phase: "Phase 2"        # current milestone or phase
+next: "Short next step" # one-line next action
+updated: YYYY-MM-DD
+repo: "owner/repo"      # optional repository slug or URL (never a private local path if shared)
+```
+
+### Optional Per-Vault Mapping (`99-Meta/obsidian-agents.json`)
+
+Vaults that use a different backlog folder, localized frontmatter keys, or a custom status vocabulary can include `99-Meta/obsidian-agents.json` so `hub-sync` reads them without renaming existing folders or notes:
+
+```json
+{
+  "project_note": "PROJECT.md",
+  "backlog_folder": "01-Work",
+  "type_key": "type",
+  "work_types": ["work"],
+  "status_key": "status",
+  "status_map": {
+    "idea": "idea",
+    "ready": "ready",
+    "in-progress": "in-progress",
+    "blocked": "blocked",
+    "done": "done",
+    "discarded": "discarded"
+  }
+}
+```
+
+Every key is optional and falls back to the standard `obsidian-agents` defaults above. `status_map` maps vault-local status tokens (matched case-insensitively) to the canonical work vocabulary (`idea`, `ready`, `in-progress`, `blocked`, `done`, `discarded`).

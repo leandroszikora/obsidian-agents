@@ -1,8 +1,12 @@
 ---
 type: project
+name: "{{Project Name}}"
 status: active
+phase: ""
+next: ""
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
+repo: ""
 ---
 
 # {{Project Name}}

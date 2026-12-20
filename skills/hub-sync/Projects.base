@@ -1,0 +1,113 @@
+filters:
+  and:
+    - file.ext == "md"
+    - 'type == "project"'
+    - not:
+        - 'file.inFolder("99-Meta/Templates")'
+formulas:
+  status_icon: 'if(status == "active", "🟢", if(status == "paused", "⏸️", if(status == "archived", "📦", "❓")))'
+  health_badge: 'if(health_status == "ok", "✅ ok", if(health_status == "warnings", "⚠️ " + health_warnings + "w", if(health_status == "errors", "❌ " + health_errors + "e", "—")))'
+properties:
+  file.name:
+    displayName: "Project"
+  note.name:
+    displayName: "Name"
+  note.status:
+    displayName: "Status"
+  note.phase:
+    displayName: "Phase"
+  note.next:
+    displayName: "Next"
+  note.open_items:
+    displayName: "Open"
+  note.in_progress:
+    displayName: "In Progress"
+  note.blocked:
+    displayName: "Blocked"
+  note.ready:
+    displayName: "Ready"
+  note.idea:
+    displayName: "Ideas"
+  note.done:
+    displayName: "Done"
+  note.repo:
+    displayName: "Repo"
+  note.updated:
+    displayName: "Updated"
+  note.synced:
+    displayName: "Synced"
+  formula.status_icon:
+    displayName: " "
+  formula.health_badge:
+    displayName: "Health"
+views:
+  - type: table
+    name: "Active"
+    filters:
+      and:
+        - 'status == "active"'
+    order:
+      - formula.status_icon
+      - file.name
+      - phase
+      - next
+      - open_items
+      - in_progress
+      - blocked
+      - formula.health_badge
+      - updated
+    sort:
+      - property: blocked
+        direction: DESC
+      - property: updated
+        direction: DESC
+  - type: table
+    name: "Blocked"
+    filters:
+      and:
+        - 'blocked > 0'
+    order:
+      - formula.status_icon
+      - file.name
+      - blocked
+      - next
+      - phase
+      - updated
+    sort:
+      - property: blocked
+        direction: DESC
+  - type: table
+    name: "Needs Attention"
+    filters:
+      or:
+        - 'blocked > 0'
+        - 'health_errors > 0'
+        - 'health_warnings > 0'
+    order:
+      - formula.status_icon
+      - file.name
+      - blocked
+      - formula.health_badge
+      - next
+      - updated
+    sort:
+      - property: health_errors
+        direction: DESC
+      - property: blocked
+        direction: DESC
+  - type: table
+    name: "All Projects"
+    order:
+      - formula.status_icon
+      - file.name
+      - status
+      - phase
+      - open_items
+      - formula.health_badge
+      - repo
+      - updated
+    sort:
+      - property: status
+        direction: ASC
+      - property: file.name
+        direction: ASC
