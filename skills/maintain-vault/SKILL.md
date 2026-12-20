@@ -20,7 +20,7 @@ Call it `<vault>`.
 ## 2. Run the checker
 
 ```bash
-python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --json
+python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --json --note
 ```
 
 Use the script path relative to this skill's folder if the working directory is elsewhere. Options:
@@ -28,10 +28,11 @@ Use the script path relative to this skill's folder if the working directory is 
 | Option | Effect |
 |---|---|
 | `--json [PATH]` | Also write the machine-readable report. Without `PATH`, it goes to `<vault>/99-Meta/health.json`. Put the vault argument first. |
+| `--note [PATH]` | Also write the generated Health note (score, errors and warnings grouped by check, wikilinks to each note). Without `PATH`, it goes to `<vault>/99-Meta/Health.md`. Refuses to overwrite an existing file that lacks `<!-- generated-by: vault-health -->`. |
 | `--strict` | Exit 1 when there are errors (warnings never fail). Use in hooks and CI. |
 | `--today YYYY-MM-DD` | Date used for ages; for reproducible runs. |
 
-The script never edits notes. It skips `99-Meta/Templates/`, `.obsidian/`, other hidden folders and files, and symlinks. `AGENTS.md` and `CLAUDE.md` are not held to the frontmatter contract. Exit codes: 0 ok, 1 errors under `--strict`, 2 bad arguments.
+The script never edits user notes (only the files requested via `--json` or `--note`). It skips `99-Meta/Templates/`, generated Health notes, `.obsidian/`, other hidden folders and files, and symlinks. `AGENTS.md` and `CLAUDE.md` are not held to the frontmatter contract. Exit codes: 0 ok, 1 errors under `--strict`, 2 bad arguments or refused overwrite.
 
 ## 3. The 12 checks
 
@@ -63,7 +64,7 @@ Warnings (worth fixing, not breaking):
 
 ## 5. After fixing
 
-Re-run the checker with `--json`, so `99-Meta/health.json` reflects the vault as it is now, and report the new score next to the old one. Mention anything left for the user.
+Re-run the checker with `--json --note`, so `99-Meta/health.json` and `99-Meta/Health.md` reflect the vault as it is now, and report the new score next to the old one. Mention anything left for the user.
 
 ## Optional: pre-commit hook
 

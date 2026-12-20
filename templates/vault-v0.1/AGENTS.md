@@ -14,7 +14,7 @@ This file is the single source of truth for any AI agent (**Antigravity**, **Cla
 - `01-Work/` — Single canonical unit of work. Lightweight items are 1 Markdown note; complex changes escalate into a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`).
 - `02-Knowledge/` — Current system truth (`type: concept` for domain glossary/mental models, `type: spec` for living system behavior).
 - `03-Decisions/` — Immutable *why* records (`YYYY-MM-DD Title.md`, `status: active | superseded`).
-- `99-Meta/` — Vault conventions, Obsidian Bases (`Work.base`, `Hygiene.base`), and note templates.
+- `99-Meta/` — Vault conventions, generated health report (`Health.md`), combined health view (`Health View.md`), Obsidian Bases (`Work.base`, `Hygiene.base`), and note templates.
 
 ## Key Rules
 

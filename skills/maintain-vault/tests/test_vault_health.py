@@ -1,8 +1,10 @@
 """Tests for vault_health.py against a fixture vault with one planted defect per check.
 
 Intent: the maintain-vault checker must report the 12 checks of the approved
-plan, skip templates, hidden folders and symlinks, never print a secret, and
-exit 1 under --strict only when errors exist.
+plan, skip templates, hidden folders and symlinks, never print a secret,
+exit 1 under --strict only when errors exist, and under --note write
+99-Meta/Health.md with a generator marker while refusing to overwrite a note
+without it (OBA-7 part 5).
 """
 import json
 import os
@@ -96,6 +98,63 @@ class VaultHealthTest(unittest.TestCase):
 
     def test_unknown_vault_exits_2(self):
         self.assertEqual(run(os.path.join(self.tmp, "missing")).returncode, 2)
+
+    def test_note_writes_health_md_with_marker_score_groups_and_wikilinks(self):
+        proc = run(self.vault, "--note")
+        self.assertEqual(proc.returncode, 0)
+        health_path = os.path.join(self.vault, "99-Meta", "Health.md")
+        with open(health_path, encoding="utf-8") as fh:
+            content = fh.read()
+        self.assertIn("<!-- generated-by: vault-health -->", content)
+        self.assertIn("| Errors | 9 |", content)
+        self.assertIn("| Warnings | 4 |", content)
+        self.assertIn("| Notes checked | 21 |", content)
+        self.assertIn("## Errors", content)
+        self.assertIn("## Warnings", content)
+        self.assertIn("### `broken-link` (2)", content)
+        self.assertIn("### `orphan` (1)", content)
+        self.assertIn("[[01-Work/02 Broken Link]]", content)
+        self.assertIn("[[02-Knowledge/Orphan Note]]", content)
+        self.assertNotIn("Fixture-Pass-123", content)
+
+    def test_note_overwrite_succeeds_with_marker_and_keeps_findings_stable(self):
+        first = run(self.vault, "--note")
+        self.assertEqual(first.returncode, 0)
+        second = run(self.vault, "--note")
+        self.assertEqual(second.returncode, 0)
+        _, report = self.report()
+        self.assertEqual(report["score"], {"errors": 9, "warnings": 4, "notes_checked": 21})
+        found = {}
+        for f in report["findings"]:
+            key = (f["check"], f["path"])
+            found[key] = found.get(key, 0) + 1
+        self.assertEqual(found, EXPECTED)
+
+    def test_note_refuses_to_overwrite_file_without_generator_marker(self):
+        health_path = os.path.join(self.vault, "99-Meta", "Health.md")
+        handwritten = "# My manual health notes\n\nDo not clobber.\n"
+        with open(health_path, "w", encoding="utf-8") as fh:
+            fh.write(handwritten)
+        proc = run(self.vault, "--note")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("refusing to overwrite", proc.stderr)
+        with open(health_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), handwritten)
+
+    def test_template_health_view_embeds_note_and_base_and_refreshes_cleanly(self):
+        copy = os.path.join(self.tmp, "template-copy")
+        shutil.copytree(TEMPLATE, copy)
+        view_path = os.path.join(copy, "99-Meta", "Health View.md")
+        with open(view_path, encoding="utf-8") as fh:
+            view = fh.read()
+        self.assertIn("![[99-Meta/Health]]", view)
+        self.assertIn("![[99-Meta/Bases/Hygiene.base]]", view)
+        proc = run(copy, "--note", "--strict")
+        self.assertEqual(proc.returncode, 0)
+        with open(os.path.join(copy, "99-Meta", "Health.md"), encoding="utf-8") as fh:
+            content = fh.read()
+        self.assertIn("| Errors | 0 |", content)
+        self.assertIn("| Warnings | 0 |", content)
 
 
 if __name__ == "__main__":

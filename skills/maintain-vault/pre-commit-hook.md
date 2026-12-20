@@ -9,15 +9,17 @@ For a vault that is a git repository, a pre-commit hook can block commits that i
 
 ```sh
 #!/bin/sh
-# Block the commit when the vault has health errors.
+# Refresh 99-Meta/Health.md and block the commit when the vault has health errors.
 CHECKER="/path/to/obsidian-agents/skills/maintain-vault/scripts/vault_health.py"
-python3 "$CHECKER" "$(git rev-parse --show-toplevel)" --strict >&2
+VAULT="$(git rev-parse --show-toplevel)"
+python3 "$CHECKER" "$VAULT" --note --strict >&2
 ```
 
 3. Make it executable: `chmod +x .git/hooks/pre-commit`.
 
-The checker exits 1 under `--strict` only when it finds errors, which makes git abort the commit. It prints the findings to the terminal. Skip it once with `git commit --no-verify`.
+The checker rewrites `99-Meta/Health.md` (refusing to overwrite an existing file without the `<!-- generated-by: vault-health -->` marker) and exits 1 under `--strict` only when it finds errors, which makes git abort the commit. It prints the findings to the terminal. Skip it once with `git commit --no-verify`.
 
-## Keep `health.json` fresh
+## Keep `Health.md` and `health.json` fresh
 
-Add `--json` to the command to rewrite `99-Meta/health.json` on every commit. Stage it in the same hook with `git add 99-Meta/health.json` if you track it, or list it in the vault's `.gitignore` if you do not.
+- If you track `99-Meta/Health.md` in git, stage it in the same hook (`git add 99-Meta/Health.md`) before checking the exit code, or add it to the vault's `.gitignore` if you keep it local.
+- Add `--json` to the same command to also rewrite `99-Meta/health.json` on every commit (and either stage it with `git add 99-Meta/health.json` or list it in `.gitignore`).

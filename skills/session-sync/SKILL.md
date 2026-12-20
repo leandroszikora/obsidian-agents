@@ -1,6 +1,6 @@
 ---
 name: session-sync
-description: Loads and saves session context for an obsidian-agents vault. Start mode reads only NOW.md for a cold start; close mode overwrites the session handoff, refreshes the active work and active decision lists, and keeps NOW.md within its 150-line budget. Use when the user says "start a session", "load context", "cold start", "wrap up", "write the handoff", "end session", or "sync the vault".
+description: Loads and saves session context for an obsidian-agents vault. Start mode reads only NOW.md for a cold start; close mode overwrites the session handoff, refreshes the active work and active decision lists, keeps NOW.md within its 150-line budget, and re-runs the vault health checker to refresh 99-Meta/Health.md when available. Use when the user says "start a session", "load context", "cold start", "wrap up", "write the handoff", "end session", or "sync the vault".
 ---
 
 # Session Sync
@@ -38,7 +38,15 @@ Then enforce the budget:
 - Count the lines of `NOW.md`. If it exceeds 150, shorten list lines to a link plus one short line, then trim the handoff, until it fits. If it still does not fit, list the most recently updated items and tell the user the rest are omitted.
 - Never write to `00-Inbox/`, and never create other notes just to record the handoff.
 
-Finish by reporting what the handoff says and the final line count.
+Then refresh the Health note when the `maintain-vault` checker is available:
+
+```bash
+python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --json --note
+```
+
+Use the script path relative to this skill's sibling `maintain-vault/` folder if the working directory is elsewhere. If the checker is not present in the environment, skip this step and note that it was skipped. If it refuses to overwrite `99-Meta/Health.md` because the file lacks its generator marker, report that to the user instead of overwriting it.
+
+Finish by reporting what the handoff says, the final `NOW.md` line count, and the health score (if the checker ran).
 
 ## Rules
 
