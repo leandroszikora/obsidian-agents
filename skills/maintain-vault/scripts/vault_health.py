@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+"""Read-only health checker for an obsidian-agents vault.
+
+Usage: vault_health.py VAULT [--json [PATH]] [--strict] [--today YYYY-MM-DD]
+
+Python 3 standard library only. Never modifies notes; the only file it can
+write is the JSON report requested with --json.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import sys
+
+STALE_DAYS = 60
+INBOX_DAYS = 14
+NOW_MAX_LINES = 150
+REQUIRED = ("type", "status", "updated")
+DATE_KEYS = ("created", "updated", "date", "due", "closed")
+# `date: YYYY-MM-DD` is the literal placeholder shipped in templates and
+# NOW.md; flagging it would make the template itself fail.
+PLACEHOLDER_DATE = "YYYY-MM-DD"
+DEFAULT_VOCAB = {
+    "work": {"idea", "ready", "in-progress", "blocked", "done", "discarded"},
+    "concept": {"active", "draft", "deprecated"},
+    "spec": {"active", "draft", "superseded"},
+    "decision": {"active", "superseded"},
+    "project": {"active", "archived"},
+    "state": {"active", "archived"},
+    "reference": {"active", "archived"},
+}
+STALE_TYPES = {"concept", "spec"}
+# Statuses that mean a note is closed, so age no longer matters.
+CLOSED_STATUSES = {"archived", "superseded", "deprecated", "done", "discarded"}
+CHECKS = (
+    ("broken-link", "error"),
+    ("missing-field", "error"),
+    ("status-vocabulary", "error"),
+    ("bad-date", "error"),
+    ("unquoted-wikilink", "error"),
+    ("superseded-without-link", "error"),
+    ("now-too-long", "error"),
+    ("backtick-path", "warning"),
+    ("orphan", "warning"),
+    ("stale-living", "warning"),
+    ("inbox-aging", "warning"),
+    ("secret", "error"),
+)
+SEVERITY = dict(CHECKS)
+# Files that describe the vault to agents; they carry no frontmatter contract.
+NON_NOTE_NAMES = {"agents.md", "claude.md"}
+ORPHAN_EXEMPT_NAMES = {"now.md", "project.md"} | NON_NOTE_NAMES
+
+WIKILINK = re.compile(r"(!?)\[\[([^\[\]\n]+?)\]\]")
+INLINE_CODE = re.compile(r"(`+)(.+?)\1", re.S)
+SECRET_PREFIXES = re.compile(
+    r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}"
+    r"|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[A-Za-z0-9-]{10,}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+)
+SECRET_ASSIGNMENT = re.compile(
+    r"\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key)\b"
+    r"[\"']?\s*[:=]\s*[\"']?([^\s\"']{8,})",
+    re.I,
+)
+PLACEHOLDER_VALUE = re.compile(r"^(\[\[|<|\{\{|\.\.\.|your[_-]|x{4,}|\*{4,})", re.I)
+
+
+class Note:
+    def __init__(self, rel, text):
+        self.rel = rel
+        self.text = text
+        self.lines = text.splitlines()
+        self.fm, self.fm_lines, self.body_start = parse_frontmatter(self.lines)
+
+    @property
+    def name(self):
+        return os.path.basename(self.rel)
+
+    @property
+    def stem(self):
+        return os.path.splitext(self.name)[0]
+
+    def get(self, key):
+        entry = self.fm.get(key)
+        return entry[0] if entry else None
+
+
+def parse_frontmatter(lines):
+    """Return ({key: (scalar, line_no, has_children)}, raw lines, body start)."""
+    if not lines or lines[0].lstrip("﻿").rstrip() != "---":
+        return {}, [], 0
+    end = None
+    for i in range(1, len(lines)):
+        if lines[i].rstrip() in ("---", "..."):
+            end = i
+            break
+    if end is None:
+        return {}, [], 0
+    fm = {}
+    last = None
+    for i in range(1, end):
+        line = lines[i]
+        m = re.match(r"^([A-Za-z_][\w-]*)\s*:\s*(.*)$", line)
+        if m:
+            value = re.sub(r"\s+#.*$", "", m.group(2)).strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            last = m.group(1)
+            fm[last] = [value, i + 1, False]
+        elif last and line.strip():
+            fm[last][2] = True
+    return {k: tuple(v) for k, v in fm.items()}, list(enumerate(lines[1:end], 2)), end + 1
+
+
+def mask_code(text, inline=True):
+    """Blank out code and comments, keeping newlines so line numbers hold.
+
+    With inline=False, inline code spans stay visible so they can be inspected.
+    """
+
+    def blank(m):
+        return re.sub(r"[^\n]", " ", m.group(0))
+
+    text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", blank, text, flags=re.S | re.M)
+    text = re.sub(r"<!--.*?-->", blank, text, flags=re.S)
+    return INLINE_CODE.sub(blank, text) if inline else text
+
+
+def line_of(text, pos):
+    return text.count("\n", 0, pos) + 1
+
+
+def walk(root):
+    """Yield (relpath, is_checked) for visible files; skip symlinks and hidden."""
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if not d.startswith(".") and not os.path.islink(os.path.join(dirpath, d))
+        )
+        for fname in sorted(filenames):
+            full = os.path.join(dirpath, fname)
+            if fname.startswith(".") or os.path.islink(full):
+                continue
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            yield rel, not rel.startswith("99-Meta/Templates/")
+
+
+def load_vocab(root):
+    """Read the status table from Vault Conventions.md; defaults fill gaps."""
+    vocab = {k: set(v) for k, v in DEFAULT_VOCAB.items()}
+    path = os.path.join(root, "99-Meta", "Vault Conventions.md")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return vocab
+    in_table = False
+    for line in lines:
+        if "Controlled" in line and "status" in line and line.lstrip().startswith("#"):
+            in_table = True
+            continue
+        if in_table and line.lstrip().startswith("#"):
+            break
+        if in_table and line.strip().startswith("|"):
+            cells = [c for c in line.strip().strip("|").split("|")]
+            if len(cells) < 2:
+                continue
+            types = re.findall(r"`([^`]+)`", cells[0])
+            statuses = re.findall(r"`([^`]+)`", cells[1])
+            if types and statuses and types[0] not in ("type",):
+                for t in types:
+                    vocab[t] = set(statuses)
+    return vocab
+
+
+class Index:
+    """Resolve wikilink targets the way Obsidian does, case-insensitively."""
+
+    def __init__(self, files):
+        self.by_name = {}
+        self.paths = {}
+        for rel in files:
+            low = rel.lower()
+            self.paths[low] = rel
+            if low.endswith(".md"):
+                self.paths[low[:-3]] = rel
+            self.by_name.setdefault(os.path.basename(low), []).append(rel)
+            if low.endswith(".md"):
+                self.by_name.setdefault(os.path.basename(low)[:-3], []).append(rel)
+
+    def resolve(self, target):
+        t = target.strip().lower().replace("\\", "/")
+        t = t[:-3] if t.endswith(".md") else t
+        if "/" in t:
+            if t in self.paths:
+                return [self.paths[t]]
+            return [r for r in set(self.paths.values()) if r.lower().endswith("/" + t)
+                    or r.lower().endswith("/" + t + ".md")]
+        return self.by_name.get(t, [])
+
+
+def link_target(raw):
+    target = raw.split("|", 1)[0].split("#", 1)[0].split("^", 1)[0]
+    return target.strip()
+
+
+def run_checks(root, today):
+    findings = []
+
+    def add(check, rel, line, message):
+        findings.append({"check": check, "severity": SEVERITY[check],
+                         "path": rel, "line": line, "message": message})
+
+    files = []
+    notes = []
+    for rel, checked in walk(root):
+        files.append(rel)
+        if checked and rel.lower().endswith(".md"):
+            with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as fh:
+                notes.append(Note(rel, fh.read()))
+    index = Index(files)
+    vocab = load_vocab(root)
+    inbound = {}
+
+    for note in notes:
+        frontmatter_note = note.name.lower() not in NON_NOTE_NAMES
+        masked = mask_code(note.text)
+
+        for m in WIKILINK.finditer(masked):
+            target = link_target(m.group(2))
+            if not target:
+                continue
+            hits = index.resolve(target)
+            line = line_of(masked, m.start())
+            if not hits:
+                kind = "embed" if m.group(1) else "wikilink"
+                add("broken-link", note.rel, line, "broken %s [[%s]]" % (kind, target))
+            for hit in hits:
+                if hit != note.rel:
+                    inbound.setdefault(hit, set()).add(note.rel)
+
+        if frontmatter_note:
+            check_frontmatter(note, vocab, today, add)
+            for check_line, text in note.fm_lines:
+                unquoted = re.sub(r'"[^"]*"|\'[^\']*\'', "", text)
+                if "[[" in unquoted:
+                    add("unquoted-wikilink", note.rel, check_line,
+                        "wikilink in YAML is not quoted")
+
+        if note.rel == "NOW.md" and len(note.lines) > NOW_MAX_LINES:
+            add("now-too-long", note.rel, None,
+                "NOW.md has %d lines (budget %d)" % (len(note.lines), NOW_MAX_LINES))
+
+        if not note.rel.startswith("99-Meta/") and frontmatter_note:
+            for m in INLINE_CODE.finditer(mask_code(note.text, inline=False)):
+                content = m.group(2).strip()
+                if content.lower().endswith(".md") and "\n" not in content:
+                    path = content[2:] if content.startswith("./") else content
+                    if [h for h in index.resolve(path) if h != note.rel]:
+                        add("backtick-path", note.rel, line_of(note.text, m.start()),
+                            "note path `%s` should be a wikilink" % content)
+
+        check_secrets(note, add)
+
+    for note in notes:
+        low = note.name.lower()
+        if (low in ORPHAN_EXEMPT_NAMES or note.rel.startswith(("99-Meta/", "00-Inbox/"))
+                or "/" not in note.rel):
+            continue
+        if note.rel not in inbound:
+            add("orphan", note.rel, None, "no other note links here")
+
+    for note in notes:
+        if note.name.lower() in NON_NOTE_NAMES:
+            continue
+        status = (note.get("status") or "").lower()
+        updated = parse_date(note.get("updated"))
+        if (updated and status not in CLOSED_STATUSES
+                and (note.get("type") in STALE_TYPES or note.get("nature") == "living")
+                and note.get("nature") != "snapshot"):
+            age = (today - updated).days
+            if age > STALE_DAYS:
+                add("stale-living", note.rel, None,
+                    "living note not updated for %d days" % age)
+        if note.rel.startswith("00-Inbox/"):
+            stamp = parse_date(note.get("created")) or updated
+            if stamp and (today - stamp).days > INBOX_DAYS:
+                add("inbox-aging", note.rel, None,
+                    "inbox item is %d days old" % (today - stamp).days)
+    return findings, len(notes)
+
+
+def parse_date(value):
+    if value and re.match(r"^\d{4}-\d{2}-\d{2}$", value):
+        try:
+            return dt.date.fromisoformat(value)
+        except ValueError:
+            return None
+    return None
+
+
+def check_frontmatter(note, vocab, today, add):
+    missing = [k for k in REQUIRED if k not in note.fm or not note.fm[k][0]]
+    for key in missing:
+        add("missing-field", note.rel, None, "missing frontmatter field '%s'" % key)
+    status = note.get("status")
+    ntype = note.get("type")
+    if status:
+        if re.search(r"\s", status):
+            add("status-vocabulary", note.rel, note.fm["status"][1],
+                "status '%s' contains spaces; use one kebab-case token" % status)
+        elif ntype in vocab and status not in vocab[ntype]:
+            add("status-vocabulary", note.rel, note.fm["status"][1],
+                "status '%s' is not allowed for type '%s'" % (status, ntype))
+    for key in DATE_KEYS:
+        value = note.get(key)
+        if value and value != PLACEHOLDER_DATE and parse_date(value) is None:
+            add("bad-date", note.rel, note.fm[key][1],
+                "%s '%s' is not a valid YYYY-MM-DD date" % (key, value))
+    if ntype == "decision" and status == "superseded":
+        entry = note.fm.get("superseded_by")
+        if not entry or not (entry[0] or entry[2]):
+            add("superseded-without-link", note.rel, None,
+                "superseded decision has no superseded_by")
+
+
+def check_secrets(note, add):
+    for number, line in enumerate(note.lines, 1):
+        for m in SECRET_PREFIXES.finditer(line):
+            add("secret", note.rel, number,
+                "literal secret-like token (%d characters)" % len(m.group(0)))
+        for m in SECRET_ASSIGNMENT.finditer(line):
+            value = m.group(1)
+            if PLACEHOLDER_VALUE.match(value) or not re.search(r"[^A-Za-z]", value):
+                continue
+            add("secret", note.rel, number,
+                "literal secret-like value (%d characters)" % len(value))
+
+
+def build_report(findings, notes_checked, today):
+    errors = sum(1 for f in findings if f["severity"] == "error")
+    warnings = sum(1 for f in findings if f["severity"] == "warning")
+    by_check = {name: sum(1 for f in findings if f["check"] == name) for name, _ in CHECKS}
+    order = {name: i for i, (name, _) in enumerate(CHECKS)}
+    findings = sorted(findings, key=lambda f: (order[f["check"]], f["path"], f["line"] or 0))
+    return {
+        "schema": 1,
+        "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "as_of": today.isoformat(),
+        "score": {"errors": errors, "warnings": warnings, "notes_checked": notes_checked},
+        "by_check": by_check,
+        "findings": findings,
+    }
+
+
+def format_text(report):
+    score = report["score"]
+    out = ["Vault health: %d errors, %d warnings, %d notes checked"
+           % (score["errors"], score["warnings"], score["notes_checked"])]
+    current = None
+    for f in report["findings"]:
+        if f["check"] != current:
+            current = f["check"]
+            out.append("")
+            out.append("[%s] %s (%d)" % (f["severity"], current, report["by_check"][current]))
+        where = f["path"] + (":%d" % f["line"] if f["line"] else "")
+        out.append("  %s - %s" % (where, f["message"]))
+    return "\n".join(out)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Read-only health check for an obsidian-agents vault.")
+    parser.add_argument("vault", help="path to the vault root")
+    parser.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
+                        help="write the JSON report; without PATH, <vault>/99-Meta/health.json")
+    parser.add_argument("--strict", action="store_true", help="exit 1 when there are errors")
+    parser.add_argument("--today", metavar="YYYY-MM-DD", help="date used for ages (default: today)")
+    args = parser.parse_args(argv)
+
+    root = os.path.abspath(args.vault)
+    if not os.path.isdir(root):
+        print("error: %s is not a directory" % args.vault, file=sys.stderr)
+        return 2
+    today = dt.date.today()
+    if args.today:
+        today = parse_date(args.today)
+        if today is None:
+            print("error: --today must be YYYY-MM-DD", file=sys.stderr)
+            return 2
+
+    findings, count = run_checks(root, today)
+    report = build_report(findings, count, today)
+    print(format_text(report))
+
+    if args.json is not None:
+        target = args.json or os.path.join(root, "99-Meta", "health.json")
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as fh:
+            json.dump(report, fh, indent=2)
+            fh.write("\n")
+    if args.strict and report["score"]["errors"]:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
