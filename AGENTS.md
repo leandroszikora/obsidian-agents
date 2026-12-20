@@ -60,7 +60,9 @@ obsidian-agents/
 │       ├── SKILL.md
 │       └── handoff-format.md
 ├── agents/                          # Subagent definitions (<name>.md)
-│   └── status-reporter.md           # Read-only linked status brief from note bodies
+│   ├── memory-gardener.md           # NOW.md budget, 30-day work archiving, superseded decision links (asks first)
+│   ├── status-reporter.md           # Read-only linked status brief from note bodies
+│   └── vault-hygiene.md             # Read-only audit: runs vault_health.py, returns a ranked report
 ├── templates/
 │   └── vault-v0.1/                  # Minimal generic vault template (v0.1)
 ├── .agents/
