@@ -44,6 +44,8 @@ If you are an individual building your own projects, ideas, or business using yo
 
 ## Subagents
 
+- [`vault-hygiene`](./agents/vault-hygiene.md) — Read-only subagent that runs [`vault_health.py`](./skills/maintain-vault/scripts/vault_health.py) and returns a ranked report of errors and warnings.
+- [`memory-gardener`](./agents/memory-gardener.md) — Keeps `NOW.md` within 150 lines, archives `done` work items older than 30 days into `01-Work/Archive/`, and links superseded decisions; lists every move and asks before editing.
 - [`status-reporter`](./agents/status-reporter.md) — Read-only subagent that returns a short brief with wikilinks when a status question needs note bodies.
 
 ## Documentation & Templates

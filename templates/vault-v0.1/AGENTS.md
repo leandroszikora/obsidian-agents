@@ -11,7 +11,7 @@ This file is the single source of truth for any AI agent (**Antigravity**, **Cla
 ## Folder Map
 
 - `00-Inbox/` — Quick human capture only (never put agent session handoffs here).
-- `01-Work/` — Single canonical unit of work. Lightweight items are 1 Markdown note; complex changes escalate into a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`).
+- `01-Work/` — Single canonical unit of work. Lightweight items are 1 Markdown note; complex changes escalate into a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`). `01-Work/Archive/` holds archived `done` work items (not a change folder).
 - `02-Knowledge/` — Current system truth (`type: concept` for domain glossary/mental models, `type: spec` for living system behavior).
 - `03-Decisions/` — Immutable *why* records (`YYYY-MM-DD Title.md`, `status: active | superseded`).
 - `99-Meta/` — Vault conventions, generated health report (`Health.md`), combined health view (`Health View.md`), Obsidian Bases (`Work.base`, `Hygiene.base`), and note templates.

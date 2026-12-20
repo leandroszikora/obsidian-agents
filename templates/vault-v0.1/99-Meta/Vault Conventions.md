@@ -18,7 +18,7 @@ This document is the data contract shared by the human, Obsidian Bases, and all 
 | Folder | Role |
 |---|---|
 | `00-Inbox/` | Quick human capture only. Never place agent session handoffs here. |
-| `01-Work/` | Single canonical unit of work. Lightweight 1-file notes by default; complex changes escalate to a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`). |
+| `01-Work/` | Single canonical unit of work. Lightweight 1-file notes by default; complex changes escalate to a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`). `01-Work/Archive/` holds archived `done` work items (not a change folder). |
 | `02-Knowledge/` | Current system truth: domain concepts (`type: concept`) and living system specs (`type: spec`). |
 | `03-Decisions/` | Immutable *why* records (`YYYY-MM-DD Title.md`). Never silently edited when reversed—create a new decision and mark the old one `superseded`. |
 | `99-Meta/` | Vault conventions, generated health report (`Health.md`), combined health view (`Health View.md`), Obsidian Bases (`Bases/`), and note templates (`Templates/`). |
@@ -80,7 +80,7 @@ There is **one** work tracker: `01-Work/`.
   - `design.md` (technical approach and trade-offs)
   - `spec.md` (behavioral delta: `ADDED / MODIFIED / REMOVED`)
   - `tasks.md` (step-by-step verification checklist)
-- **Archive / Close**: When a change folder completes, fold any lasting behavioral changes into `02-Knowledge/` (`type: spec` or `concept`), record any architectural *why* in `03-Decisions/`, and set `status: done` + `closed: YYYY-MM-DD` on `proposal.md`.
+- **Archive / Close**: When a change folder completes, fold any lasting behavioral changes into `02-Knowledge/` (`type: spec` or `concept`), record any architectural *why* in `03-Decisions/`, and set `status: done` + `closed: YYYY-MM-DD` on `proposal.md`. Completed (`status: done`) work items older than 30 days can be moved into `01-Work/Archive/` by the `memory-gardener` subagent (which lists every move and asks first).
 
 ---
 
@@ -130,3 +130,15 @@ Vaults that use a different backlog folder, localized frontmatter keys, or a cus
 ```
 
 Every key is optional and falls back to the standard `obsidian-agents` defaults above. `status_map` maps vault-local status tokens (matched case-insensitively) to the canonical work vocabulary (`idea`, `ready`, `in-progress`, `blocked`, `done`, `discarded`).
+
+---
+
+## 6. Maintenance & Execution Routine
+
+Keep the vault healthy by running maintenance at three cadences:
+
+| Cadence | What to run | Goal |
+|---|---|---|
+| **On demand** | `vault-hygiene` (read-only ranked report) or `maintain-vault` (interactive fixes after confirmation) | Catch broken links, frontmatter drift, or accidental secrets after bulk edits or whenever the vault feels noisy. |
+| **At session close** | `session-sync` close mode (plus optional `vault-hygiene` or git pre-commit hook with `vault_health.py --strict`) | Overwrite `## Last Session Handoff`, refresh active work and decisions, keep `NOW.md` within 150 lines, and catch new errors before they pile up. |
+| **At milestone close** | `vault-hygiene` followed by `memory-gardener` (review and confirm its proposal before any move or edit) | Compact `NOW.md`, archive `done` work items older than 30 days into `01-Work/Archive/`, and link any unlinked superseded decisions. |
