@@ -1,6 +1,6 @@
 ---
 name: hub-sync
-description: Syncs project status from multiple obsidian-agents vaults into a central Hub vault by reading each vault's PROJECT.md frontmatter, optional 99-Meta/obsidian-agents.json mapping, backlog item counts, and 99-Meta/health.json (strictly read-only), then writing one generated snapshot note per project with an overwrite guard. Use when the user asks to sync the hub, refresh project snapshots, update the projects board across vaults, or set up cross-vault tracking.
+description: Syncs project status from multiple obsidian-agents vaults into a central Hub vault by reading each vault's PROJECT.md frontmatter, optional 99-Meta/obsidian-agents.json mapping, backlog item counts, and 99-Meta/health.json (strictly read-only), validating optional vault layout and code-repo pairing rules, then writing one generated snapshot note per project with an overwrite guard. Use when the user asks to sync the hub, refresh project snapshots, check vault names and folder layout across projects, update the projects board across vaults, or set up cross-vault tracking.
 ---
 
 # Hub Sync
@@ -27,33 +27,51 @@ Use the script path relative to this skill's folder if the working directory is 
 |---|---|
 | `--registry PATH` | Path to the registry note (default: `<hub>/99-Meta/Vault Registry.md`). |
 | `--output-dir PATH` | Folder where generated project notes are written (default: `<hub>/Projects`). |
+| `--vault-root PATH` | Expected root folder for registered vaults (overrides `vault_root` in registry frontmatter). |
+| `--vault-pattern PATTERN` | Expected vault path pattern such as `<root>/<project>/<project>-vault` (overrides `vault_pattern` in registry frontmatter). |
 | `--today YYYY-MM-DD` | Date used for the `synced` stamp; for reproducible runs. |
-| `--strict` | Exit 1 if any registered vault is missing, has invalid config, lacks `PROJECT.md`, or has unmapped work statuses. |
+| `--strict` | Exit 1 if any registered vault or code path is missing, fails layout/name/binding checks, has invalid config, lacks `PROJECT.md`, or has unmapped work statuses. |
 
 Exit codes: `0` ok, `1` warnings/issues under `--strict`, `2` bad arguments, missing Hub/registry, or refused overwrite.
 
 ## 3. Hub Registry Format (`99-Meta/Vault Registry.md`)
 
-The registry note lists each project vault in a Markdown table:
+The registry note lists each project vault in a Markdown table and can optionally declare a standard layout in its frontmatter:
 
 ```markdown
 ---
 type: reference
 status: active
 updated: 2026-12-20
+vault_root: ~/Projects
+vault_pattern: <root>/<project>/<project>-vault
 ---
 
 # Vault Registry
 
-| Project | Vault Path | Note |
-|---|---|---|
-| Alpha | ~/Vaults/Alpha | Alpha |
-| Beta | ~/Vaults/Beta | |
+| Name | Key | Vault Path | Code Path | Project | Remote |
+|---|---|---|---|---|---|
+| alpha-vault | ALP | `~/Projects/alpha/alpha-vault` | `~/Projects/alpha/alpha-app` | alpha | `example/alpha-app` |
+| beta-vault | BET | `~/Projects/beta/beta-vault` | - | beta | `example/beta-vault` |
 ```
 
-- `Project` (or `Name`): fallback project name if `PROJECT.md` has no `name`.
-- `Vault Path` (or `Path`): local path to the project vault (`~` is expanded; relative paths resolve against `<hub>`). Rows with `-` or an empty path are skipped.
+- `Name` (optional): standardized vault folder name (e.g. `alpha-vault`). When set, `hub_sync.py` warns if the actual vault folder name differs from `Name`.
+- `Key` (optional): short project key (e.g. `ALP`), copied into the generated snapshot's `key` frontmatter field when present.
+- `Vault Path` (or `Path`): local path to the project vault (`~` is expanded; relative paths resolve against `<hub>`). Use `-` or leave empty for rows without a vault.
+- `Code Path` (optional): local path to the paired code repository (`~` expanded; relative paths resolve against `<hub>`). Use `-` or leave empty when a project has no separate code repo.
+- `Project`: project identifier/slug (used for `<project>` in `vault_pattern` and as a fallback display name if `PROJECT.md` has no `name`).
+- `Remote` (optional): repository slug or URL; used as a fallback `repo` value if `PROJECT.md` omits `repo`.
 - `Note` (optional): custom filename stem in `Projects/` (defaults to the project's `name`).
+
+### Optional Layout & Pairing Checks
+
+When configured in registry frontmatter (`vault_root`, `vault_pattern`) or via CLI (`--vault-root`, `--vault-pattern`), `hub_sync.py` checks every registered row read-only and warns on:
+
+1. **Outside configured root**: `Vault Path` does not sit inside `vault_root`.
+2. **Pattern mismatch**: `Vault Path` does not match `vault_pattern` (supports `<root>`, `<project>`, `<name>`, and `<key>` placeholders, e.g. `<root>/<project>/<project>-vault`).
+3. **Folder name mismatch**: the vault directory's basename differs from the row's `Name` column.
+4. **Missing vault or code path**: `Vault Path` or `Code Path` does not exist on disk.
+5. **Code binding mismatch**: `Code Path` contains `.obsidian-agents.local.json` whose `vaultPath` points to a different directory than the row's `Vault Path`.
 
 Projects that do not have their own vault can live as hand-kept notes in `<hub>/Projects/` (`type: project`, `source: manual`) without the generator marker. Because `hub_sync.py` refuses to overwrite any file lacking `<!-- generated-by: hub-sync -->`, hand-kept project notes are never clobbered.
 
@@ -115,5 +133,5 @@ Copy [Projects.base](./Projects.base) into `<hub>/99-Meta/Bases/Projects.base` (
 
 After running `hub_sync.py`, report:
 - How many projects synced and which notes were updated.
-- Any warnings (missing vault, missing `PROJECT.md`, unmapped statuses, or missing `health.json`).
+- Any warnings (missing vault or code path, vault outside root or layout pattern, folder-name mismatch, `.obsidian-agents.local.json` `vaultPath` mismatch, missing `PROJECT.md`, unmapped statuses, or missing `health.json`).
 - If the script refused to overwrite a file without `<!-- generated-by: hub-sync -->`, report the conflicting path and ask the user whether to rename the registry's `Note` column or add the marker. Never overwrite a hand-kept note automatically.

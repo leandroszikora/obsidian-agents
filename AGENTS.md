@@ -44,11 +44,11 @@ obsidian-agents/
 ├── skills/                          # Reusable skills (Agent Skills standard: <name>/SKILL.md)
 │   ├── add-section/                 # Interview-driven new numbered vault section
 │   │   └── SKILL.md
-│   ├── hub-sync/                    # Read-only multi-vault sync into a Hub vault
+│   ├── hub-sync/                    # Read-only multi-vault sync, layout/pairing checks, and Hub snapshots
 │   │   ├── SKILL.md
 │   │   ├── Projects.base            # Example Hub dashboard across project snapshots
-│   │   ├── scripts/hub_sync.py      # Read-only sync script (Python 3 stdlib)
-│   │   └── tests/                   # Unit tests with English and Spanish fixture vaults
+│   │   ├── scripts/hub_sync.py      # Read-only sync & layout/binding checker (Python 3 stdlib)
+│   │   └── tests/                   # Unit tests with English/Spanish fixture vaults and layout checks
 │   ├── maintain-vault/              # Vault health audit: report first, fix only after a yes
 │   │   ├── SKILL.md
 │   │   ├── pre-commit-hook.md       # Optional git hook for vaults kept in git

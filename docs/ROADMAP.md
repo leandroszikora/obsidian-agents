@@ -50,7 +50,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [x] **Project Status Skill (`project-status`)**: answer scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 - [x] **Status Reporter Subagent (`status-reporter`)**: return a short, linked brief for status questions that need note bodies; read-only.
 - [x] **Add Section Skill (`add-section`)**: interview for a new vault section's purpose, then create its numbered folder, type and status vocabulary, template, and optional Base; refuse reused folder numbers or type names.
-- [x] **Hub Sync Skill & Project Vault Contract (`hub-sync`)**: expose Hub fields in `PROJECT.md` frontmatter (`name`, `status`, `phase`, `next`, `updated`, `repo`), optional `99-Meta/obsidian-agents.json` per-vault mapping, read-only stdlib Python sync script writing guarded project snapshot notes into a Hub vault, and an example `Projects.base`.
+- [x] **Hub Sync Skill & Project Vault Contract (`hub-sync`)**: expose Hub fields in `PROJECT.md` frontmatter (`name`, `status`, `phase`, `next`, `updated`, `repo`), optional `99-Meta/obsidian-agents.json` per-vault mapping, extended registry columns (`Name`, `Key`, `Vault Path`, `Code Path`, `Project`, `Remote`) with optional root/pattern layout and `.obsidian-agents.local.json` pairing checks, read-only stdlib Python sync script writing guarded project snapshot notes into a Hub vault, and an example `Projects.base`.
 - [ ] Verify end-to-end compatibility in both Antigravity and Claude Code (Claude.ai/Desktop via manual skill upload as a secondary target).
 
 ---

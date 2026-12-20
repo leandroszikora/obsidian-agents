@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Read-only multi-vault sync for an obsidian-agents Hub vault.
 
-Usage: hub_sync.py HUB [--registry PATH] [--output-dir PATH] [--today YYYY-MM-DD] [--strict]
+Usage: hub_sync.py HUB [--registry PATH] [--output-dir PATH] [--vault-root PATH] [--vault-pattern PATTERN] [--today YYYY-MM-DD] [--strict]
 
-Python 3 standard library only. Opens each registered project vault read-only
-and writes one generated status note per project into the Hub's Projects folder,
-refusing to overwrite any existing file that lacks its generator marker.
+Python 3 standard library only. Opens each registered project vault and code
+repository read-only, checks optional layout and pairing rules, and writes one
+generated status note per project into the Hub's Projects folder, refusing to
+overwrite any existing file that lacks its generator marker.
 """
 from __future__ import annotations
 
@@ -126,11 +127,38 @@ def clean_cell(cell):
     return cell
 
 
-def parse_registry(registry_path, hub_root):
-    """Read vault entries from Markdown tables in the Hub registry note."""
-    with open(registry_path, encoding="utf-8", errors="replace") as fh:
-        body = strip_markdown_blocks(fh.read())
+def resolve_path(raw_path, base_dir):
+    expanded = os.path.expanduser(raw_path)
+    if not os.path.isabs(expanded):
+        expanded = os.path.join(base_dir, expanded)
+    return os.path.normpath(expanded)
 
+
+def canonical_path(path):
+    return os.path.normpath(os.path.realpath(path))
+
+
+def cell_value(row, idx):
+    if idx is None or idx >= len(row):
+        return ""
+    val = clean_cell(row[idx])
+    return "" if val.lower() in EMPTY_PATH_TOKENS else val
+
+
+def parse_registry(registry_path, hub_root):
+    """Read vault entries and optional layout settings from the Hub registry note."""
+    with open(registry_path, encoding="utf-8", errors="replace") as fh:
+        raw_text = fh.read()
+
+    fm = parse_frontmatter(raw_text)
+    raw_root = (fm.get("vault_root") or fm.get("layout_root") or "").strip()
+    raw_pattern = (fm.get("vault_pattern") or fm.get("layout_pattern") or "").strip()
+    layout = {
+        "vault_root": resolve_path(raw_root, hub_root) if raw_root.lower() not in EMPTY_PATH_TOKENS else None,
+        "vault_pattern": raw_pattern if raw_pattern.lower() not in EMPTY_PATH_TOKENS else None,
+    }
+
+    body = strip_markdown_blocks(raw_text)
     entries = []
     lines = body.splitlines()
     i = 0
@@ -141,11 +169,27 @@ def parse_registry(registry_path, hub_root):
             if sep and len(sep) == len(header) and is_separator_row(sep):
                 cols = [c.lower().strip() for c in header]
                 name_idx = next(
-                    (idx for idx, c in enumerate(cols) if c in ("project", "name")),
+                    (idx for idx, c in enumerate(cols) if c in ("name", "vault name", "vault_name")),
+                    None,
+                )
+                key_idx = next(
+                    (idx for idx, c in enumerate(cols) if c == "key"),
                     None,
                 )
                 path_idx = next(
                     (idx for idx, c in enumerate(cols) if c in ("vault path", "vault_path", "vault", "path")),
+                    None,
+                )
+                code_idx = next(
+                    (idx for idx, c in enumerate(cols) if c in ("code path", "code_path", "code")),
+                    None,
+                )
+                project_idx = next(
+                    (idx for idx, c in enumerate(cols) if c == "project"),
+                    None,
+                )
+                remote_idx = next(
+                    (idx for idx, c in enumerate(cols) if c == "remote"),
                     None,
                 )
                 note_idx = next(
@@ -153,28 +197,129 @@ def parse_registry(registry_path, hub_root):
                     None,
                 )
                 i += 2
-                if path_idx is not None:
+                if path_idx is not None or code_idx is not None:
                     while i < len(lines):
                         row = split_table_row(lines[i])
                         if not row:
                             break
-                        if path_idx < len(row):
-                            raw_path = clean_cell(row[path_idx])
-                            project = clean_cell(row[name_idx]) if name_idx is not None and name_idx < len(row) else ""
-                            note = clean_cell(row[note_idx]) if note_idx is not None and note_idx < len(row) else ""
-                            if raw_path.lower() not in EMPTY_PATH_TOKENS:
-                                expanded = os.path.expanduser(raw_path)
-                                if not os.path.isabs(expanded):
-                                    expanded = os.path.normpath(os.path.join(hub_root, expanded))
-                                entries.append({
-                                    "project": project,
-                                    "vault_path": expanded,
-                                    "note": note,
-                                })
+                        raw_vault = cell_value(row, path_idx)
+                        raw_code = cell_value(row, code_idx)
+                        if raw_vault or raw_code:
+                            entries.append({
+                                "name": cell_value(row, name_idx),
+                                "key": cell_value(row, key_idx),
+                                "vault_path": resolve_path(raw_vault, hub_root) if raw_vault else "",
+                                "code_path": resolve_path(raw_code, hub_root) if raw_code else "",
+                                "project": cell_value(row, project_idx),
+                                "remote": cell_value(row, remote_idx),
+                                "note": cell_value(row, note_idx),
+                            })
                         i += 1
                     continue
         i += 1
-    return entries
+    return entries, layout
+
+
+def expand_layout_pattern(pattern, entry, vault_root, hub_root):
+    values = {
+        "root": vault_root or "",
+        "project": entry["project"] or "",
+        "name": entry["name"] or "",
+        "key": entry["key"] or "",
+    }
+    placeholders = re.findall(r"<([a-zA-Z_]+)>", pattern)
+    result = pattern
+    for token in placeholders:
+        key = token.lower()
+        if key not in values:
+            return None, "unsupported placeholder '<%s>' in layout pattern '%s'" % (token, pattern)
+        if not values[key]:
+            if key == "root":
+                return None, "layout pattern '%s' requires vault_root to be configured" % pattern
+            return None, "row is missing '%s' required by layout pattern '%s'" % (key, pattern)
+        result = result.replace("<%s>" % token, values[key])
+    return resolve_path(result, hub_root), None
+
+
+def check_code_binding(code_path, vault_path):
+    binding_path = os.path.join(code_path, ".obsidian-agents.local.json")
+    if not os.path.lexists(binding_path):
+        return []
+    if os.path.islink(binding_path) or os.path.isdir(binding_path):
+        return [".obsidian-agents.local.json in %s is not a regular file" % code_path]
+    try:
+        with open(binding_path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, json.JSONDecodeError) as exc:
+        return ["invalid .obsidian-agents.local.json in %s: %s" % (code_path, exc)]
+    if not isinstance(data, dict):
+        return [".obsidian-agents.local.json in %s must be a JSON object" % code_path]
+    raw_bound = data.get("vaultPath")
+    if not isinstance(raw_bound, str) or not raw_bound.strip():
+        return [".obsidian-agents.local.json in %s is missing vaultPath" % code_path]
+    bound_path = resolve_path(raw_bound.strip(), code_path)
+    if not vault_path:
+        return [
+            "code repo .obsidian-agents.local.json vaultPath '%s' has no registered vault path"
+            % bound_path
+        ]
+    if canonical_path(bound_path) != canonical_path(vault_path):
+        return [
+            "code repo .obsidian-agents.local.json vaultPath '%s' differs from registered vault path '%s'"
+            % (bound_path, vault_path)
+        ]
+    return []
+
+
+def validate_entry_layout(entry, layout, hub_root):
+    """Check vault root/pattern, folder-to-registry name, code path, and local binding."""
+    issues = []
+    vault_path = entry["vault_path"]
+    code_path = entry["code_path"]
+    registry_name = entry["name"]
+    vault_root = layout.get("vault_root")
+    vault_pattern = layout.get("vault_pattern")
+
+    if vault_path:
+        vault_canon = canonical_path(vault_path)
+        outside_root = False
+        if vault_root:
+            root_canon = canonical_path(vault_root)
+            try:
+                in_root = os.path.commonpath([root_canon, vault_canon]) == root_canon and vault_canon != root_canon
+            except ValueError:
+                in_root = False
+            if not in_root:
+                outside_root = True
+                issues.append(
+                    "vault path '%s' is outside configured root '%s'" % (vault_path, vault_root)
+                )
+
+        if vault_pattern and not outside_root:
+            expected, pattern_err = expand_layout_pattern(vault_pattern, entry, vault_root, hub_root)
+            if pattern_err:
+                issues.append(pattern_err)
+            elif canonical_path(expected) != vault_canon:
+                issues.append(
+                    "vault path '%s' does not match layout pattern '%s' (expected '%s')"
+                    % (vault_path, vault_pattern, expected)
+                )
+
+        if registry_name:
+            folder_name = os.path.basename(os.path.normpath(vault_path))
+            if folder_name != registry_name:
+                issues.append(
+                    "vault folder name '%s' differs from registry name '%s'"
+                    % (folder_name, registry_name)
+                )
+
+    if code_path:
+        if not os.path.isdir(code_path):
+            issues.append("code directory not found: %s" % code_path)
+        else:
+            issues.extend(check_code_binding(code_path, vault_path))
+
+    return issues
 
 
 def load_vault_config(vault_root):
@@ -341,13 +486,13 @@ def read_project_vault(entry, today):
             return fm[local_key]
         return fm.get(canonical, "")
 
-    fallback_name = entry["project"] or os.path.basename(os.path.normpath(vault_root))
+    fallback_name = entry["project"] or entry["name"] or os.path.basename(os.path.normpath(vault_root))
     name = hub_field("name") or fallback_name
     status = hub_field("status") or "active"
     phase = hub_field("phase")
     next_step = hub_field("next")
     updated = hub_field("updated") or today.isoformat()
-    repo = hub_field("repo")
+    repo = hub_field("repo") or entry["remote"]
 
     counts, unmapped = count_backlog(vault_root, config)
     for rel, raw_status in unmapped:
@@ -364,6 +509,7 @@ def read_project_vault(entry, today):
     return {
         "note_stem": note_stem,
         "name": name,
+        "key": entry["key"],
         "status": status,
         "phase": phase,
         "next": next_step,
@@ -391,6 +537,10 @@ def format_project_note(data):
         "nature: snapshot",
         "source: vault",
         "name: %s" % yaml_quote(data["name"]),
+    ]
+    if data.get("key"):
+        out.append("key: %s" % yaml_quote(data["key"]))
+    out.extend([
         "status: %s" % data["status"],
         "phase: %s" % yaml_quote(data["phase"]),
         "next: %s" % yaml_quote(data["next"]),
@@ -404,7 +554,7 @@ def format_project_note(data):
         "blocked: %d" % counts["blocked"],
         "done: %d" % counts["done"],
         "discarded: %d" % counts["discarded"],
-    ]
+    ])
     if data["unmapped"]:
         out.append("unmapped_items: %d" % len(data["unmapped"]))
     if health is not None:
@@ -492,9 +642,13 @@ def main(argv=None):
                         help="registry note path (default: <hub>/99-Meta/Vault Registry.md)")
     parser.add_argument("--output-dir", default=None, metavar="PATH",
                         help="output folder for generated notes (default: <hub>/Projects)")
+    parser.add_argument("--vault-root", default=None, metavar="PATH",
+                        help="expected root directory for registered vaults (overrides registry frontmatter)")
+    parser.add_argument("--vault-pattern", default=None, metavar="PATTERN",
+                        help="expected vault path pattern, e.g. <root>/<project>/<project>-vault (overrides registry frontmatter)")
     parser.add_argument("--today", metavar="YYYY-MM-DD", help="date used for synced stamp (default: today)")
     parser.add_argument("--strict", action="store_true",
-                        help="exit 1 when any registered vault has errors or unmapped statuses")
+                        help="exit 1 when any registered vault has warnings, layout issues, or unmapped statuses")
     args = parser.parse_args(argv)
 
     hub_root = os.path.abspath(args.hub)
@@ -515,13 +669,23 @@ def main(argv=None):
         return 2
 
     output_dir = os.path.abspath(args.output_dir) if args.output_dir else os.path.join(hub_root, "Projects")
-    entries = parse_registry(registry_path, hub_root)
+    entries, layout = parse_registry(registry_path, hub_root)
+    if args.vault_root:
+        layout["vault_root"] = resolve_path(args.vault_root, hub_root)
+    if args.vault_pattern:
+        layout["vault_pattern"] = args.vault_pattern.strip()
 
     synced = 0
     total_issues = 0
     for entry in entries:
-        label = entry["project"] or entry["vault_path"]
-        data, issues = read_project_vault(entry, today)
+        label = entry["project"] or entry["name"] or entry["vault_path"] or entry["code_path"]
+        layout_issues = validate_entry_layout(entry, layout, hub_root)
+        if entry["vault_path"]:
+            data, vault_issues = read_project_vault(entry, today)
+            issues = layout_issues + vault_issues
+        else:
+            data = None
+            issues = layout_issues
         for issue in issues:
             total_issues += 1
             print("warning [%s]: %s" % (label, issue), file=sys.stderr)
