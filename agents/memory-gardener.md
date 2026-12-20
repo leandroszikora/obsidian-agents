@@ -18,7 +18,7 @@ Call the resolved path `<vault>`.
 
 ## Phase 1 — Read-Only Inspection
 
-Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` first so every proposed edit follows the vault's frontmatter and wikilink contract. Run `python3 skills/maintain-vault/scripts/vault_health.py "<vault>"` (without `--json`) to see current errors and warnings.
+Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` first so every proposed edit follows the vault's frontmatter and wikilink contract. Locate `skills/maintain-vault/scripts/vault_health.py` from the `obsidian-agents` repository root (the folder containing `.obsidian-agents.local.json` or `skills/maintain-vault/scripts/vault_health.py`, or the repository path recorded in `<vault>/PROJECT.md` when running from inside a vault); if the script cannot be found, stop and report the missing checker path. Run `python3 "<repo>/skills/maintain-vault/scripts/vault_health.py" "<vault>"` (without `--json`) to see current errors and warnings.
 
 Then inspect the three gardening targets without modifying any file:
 
@@ -68,7 +68,7 @@ After the user confirms, apply **only** the approved items:
 2. Move each approved work item (or entire change folder) to `01-Work/Archive/` without overwriting any existing destination. Prefer Obsidian CLI (`obsidian move`) when available; otherwise use plain filesystem moves and apply the approved path-qualified link updates.
 3. Update approved superseded decisions in `03-Decisions/` by adding or quoting `superseded_by: "[[New Decision]]"` and setting `updated` to `today`. Do not rewrite decision bodies.
 4. Apply approved `NOW.md` edits, confirm the file is at most 150 lines, and set `updated` to `today`.
-5. Run `python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --strict` (without `--json`, unless the user asked to refresh `99-Meta/health.json`).
+5. Run `python3 "<repo>/skills/maintain-vault/scripts/vault_health.py" "<vault>" --strict` (using the resolved repository path from Phase 1, without `--json`, unless the user asked to refresh `99-Meta/health.json`).
 6. Report the exact moves and edits completed, the before/after `NOW.md` line count, the `vault_health.py` score, and any items skipped or still awaiting a decision.
 
 ## Rules

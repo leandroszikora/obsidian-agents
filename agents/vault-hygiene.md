@@ -18,13 +18,14 @@ Call the resolved path `<vault>`.
 
 ## Procedure
 
-1. Run the read-only checker without `--json` so no file is written to the vault:
+1. Locate `skills/maintain-vault/scripts/vault_health.py` from the `obsidian-agents` repository root (the folder containing `.obsidian-agents.local.json` or `skills/maintain-vault/scripts/vault_health.py`, or the repository path recorded in `<vault>/PROJECT.md` when running from inside a vault). If the script cannot be found, stop and report the missing checker path.
+2. Run the read-only checker without `--json` so no file is written to the vault:
    ```bash
-   python3 skills/maintain-vault/scripts/vault_health.py "<vault>"
+   python3 "<repo>/skills/maintain-vault/scripts/vault_health.py" "<vault>"
    ```
-   Pass `--today YYYY-MM-DD` only if the caller provided a reference date. If the working directory is not the repository root, use the script path relative to the repository's `skills/maintain-vault/scripts/vault_health.py`.
-2. If the checker exits with code 2 (bad arguments or invalid vault), report the exact error and stop.
-3. Group and rank every finding so the highest-impact issues appear first:
+   Pass `--today YYYY-MM-DD` only if the caller provided a reference date.
+3. If the checker exits with code 2 (bad arguments or invalid vault), report the exact error and stop.
+4. Group and rank every finding so the highest-impact issues appear first:
    - **Errors** (vault contract broken):
      1. `secret` — literal key, token, or password; report only path, line, and reported length, never the value, and advise rotating it.
      2. `broken-link` — broken `[[wikilink]]` or `![[embed]]`.
@@ -36,8 +37,8 @@ Call the resolved path `<vault>`.
      2. `inbox-aging` — item in `00-Inbox/` older than 14 days.
      3. `backtick-path` — note path in backticks that should be a `[[wikilink]]`.
      4. `orphan` — note with no inbound links.
-4. Within each check, list `path:line` and the checker message. If a single check has more than 10 findings, list the first 10 and state how many more were omitted.
-5. Do not open note bodies unless needed to disambiguate a finding, and never open or copy a detected secret.
+5. Within each check, list `path:line` and the checker message. If a single check has more than 10 findings, list the first 10 and state how many more were omitted.
+6. Do not open note bodies unless needed to disambiguate a finding, and never open or copy a detected secret.
 
 ## Output
 

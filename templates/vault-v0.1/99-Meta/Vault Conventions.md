@@ -18,7 +18,7 @@ This document is the data contract shared by the human, Obsidian Bases, and all 
 | Folder | Role |
 |---|---|
 | `00-Inbox/` | Quick human capture only. Never place agent session handoffs here. |
-| `01-Work/` | Single canonical unit of work. Lightweight 1-file notes by default; complex changes escalate to a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`). |
+| `01-Work/` | Single canonical unit of work. Lightweight 1-file notes by default; complex changes escalate to a subfolder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`). `01-Work/Archive/` holds archived `done` work items (not a change folder). |
 | `02-Knowledge/` | Current system truth: domain concepts (`type: concept`) and living system specs (`type: spec`). |
 | `03-Decisions/` | Immutable *why* records (`YYYY-MM-DD Title.md`). Never silently edited when reversed—create a new decision and mark the old one `superseded`. |
 | `99-Meta/` | Vault conventions, generated health report (`Health.md`), combined health view (`Health View.md`), Obsidian Bases (`Bases/`), and note templates (`Templates/`). |
