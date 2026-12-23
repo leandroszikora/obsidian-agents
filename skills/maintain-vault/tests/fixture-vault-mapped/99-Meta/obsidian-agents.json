@@ -11,6 +11,9 @@
     "hecho": "done",
     "descartado": "discarded"
   },
+  "statuses": {
+    "decision": ["vigente", "superado"]
+  },
   "project_fields": {
     "name": "nombre",
     "status": "estado",

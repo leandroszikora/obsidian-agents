@@ -5,7 +5,10 @@ Usage: vault_health.py VAULT [--json [PATH]] [--note [PATH]] [--strict] [--today
 
 A vault with localized property names describes them in the optional
 99-Meta/obsidian-agents.json mapping (type_key, status_key, updated_key,
-created_key, work_types, status_map), the same file hub-sync reads.
+created_key, work_types, status_map), the same file hub-sync reads, plus two
+keys only this checker reads: statuses (each type's allowed statuses in the
+vault's own words) and templates_folder. The folder set in Obsidian's core
+Templates plugin (.obsidian/templates.json) is skipped as well.
 
 Python 3 standard library only. Read-only by default; the only files it can
 write are the JSON report requested with --json and the generated Health note
@@ -61,6 +64,8 @@ NON_NOTE_NAMES = {"agents.md", "claude.md"}
 ORPHAN_EXEMPT_NAMES = {"now.md", "project.md"} | NON_NOTE_NAMES
 GENERATED_MARKER = "<!-- generated-by: vault-health -->"
 CONFIG_REL = "99-Meta/obsidian-agents.json"
+TEMPLATES_REL = "99-Meta/Templates"
+OBSIDIAN_TEMPLATES_REL = ".obsidian/templates.json"
 
 WIKILINK = re.compile(r"(!?)\[\[([^\[\]\n]+?)\]\]")
 INLINE_CODE = re.compile(r"(`+)(.+?)\1", re.S)
@@ -80,11 +85,14 @@ PLACEHOLDER_VALUE = re.compile(r"^(\[\[|<|\{\{|\.\.\.|your[_-]|x{4,}|\*{4,})", r
 class Mapping:
     """A vault's own property names and values, mapped to the standard ones."""
 
-    def __init__(self, keys=None, work_types=None, status_map=None):
+    def __init__(self, keys=None, work_types=None, status_map=None, statuses=None,
+                 templates_folder=None):
         self.keys = {k: k for k in ("type", "status", "updated", "created")}
         self.keys.update(keys or {})
         self.work_types = work_types or {"work"}
         self.status_map = status_map or {}
+        self.statuses = statuses or {}
+        self.templates_folder = templates_folder
 
     def key(self, canonical):
         return self.keys.get(canonical, canonical)
@@ -135,7 +143,47 @@ def load_mapping(root):
                 text(k) and text(v) for k, v in smap.items()):
             return Mapping(), "%s key 'status_map' must map strings to strings" % CONFIG_REL
         status_map = {text(k).lower(): text(v).lower() for k, v in smap.items()}
-    return Mapping(keys, work_types, status_map), None
+
+    # hub-sync only accepts work statuses in status_map, so the statuses of
+    # other types (a decision's "vigente") need a key of their own.
+    statuses = {}
+    if "statuses" in raw:
+        table = raw["statuses"]
+        if not isinstance(table, dict) or not all(
+                text(t) and isinstance(v, list) and v and all(text(s) for s in v)
+                for t, v in table.items()):
+            return Mapping(), ("%s key 'statuses' must map each type to a non-empty "
+                               "list of strings" % CONFIG_REL)
+        statuses = {text(t): {text(s) for s in v} for t, v in table.items()}
+
+    templates_folder = None
+    if "templates_folder" in raw:
+        templates_folder = folder_prefix(raw["templates_folder"])
+        if templates_folder is None:
+            return Mapping(), ("%s key 'templates_folder' must name a folder inside "
+                               "the vault" % CONFIG_REL)
+    return Mapping(keys, work_types, status_map, statuses, templates_folder), None
+
+
+def folder_prefix(value):
+    """A vault-relative folder as 'a/b/', or None when it names no subfolder."""
+    if not isinstance(value, str):
+        return None
+    parts = [p for p in value.replace("\\", "/").split("/") if p and p != "."]
+    if not parts or ".." in parts:
+        return None
+    return "/".join(parts) + "/"
+
+
+def obsidian_templates_folder(root):
+    """The folder Obsidian's core Templates plugin uses, if one is set."""
+    try:
+        with open(os.path.join(root, *OBSIDIAN_TEMPLATES_REL.split("/")),
+                  encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return folder_prefix(raw.get("folder")) if isinstance(raw, dict) else None
 
 
 class Note:
@@ -226,8 +274,13 @@ def line_of(text, pos):
     return text.count("\n", 0, pos) + 1
 
 
-def walk(root):
-    """Yield (relpath, is_checked) for visible files; skip symlinks and hidden."""
+def walk(root, skipped=(TEMPLATES_REL + "/",)):
+    """Yield (relpath, is_checked) for visible files; skip symlinks and hidden.
+
+    Files under a skipped folder prefix (templates) are listed so links to them
+    resolve, but are not checked.
+    """
+    skipped = tuple(p.lower() for p in skipped)
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = sorted(
             d for d in dirnames
@@ -238,18 +291,21 @@ def walk(root):
             if fname.startswith(".") or os.path.islink(full):
                 continue
             rel = os.path.relpath(full, root).replace(os.sep, "/")
-            yield rel, not rel.startswith("99-Meta/Templates/")
+            yield rel, not rel.lower().startswith(skipped)
 
 
-def load_vocab(root):
-    """Read the status table from Vault Conventions.md; defaults fill gaps."""
+def load_vocab(root, mapping=None):
+    """Read the status table from Vault Conventions.md; defaults fill gaps.
+
+    A type listed under the mapping's statuses takes those statuses instead.
+    """
     vocab = {k: set(v) for k, v in DEFAULT_VOCAB.items()}
     path = os.path.join(root, "99-Meta", "Vault Conventions.md")
     try:
         with open(path, encoding="utf-8") as fh:
             lines = fh.read().splitlines()
     except OSError:
-        return vocab
+        lines = []
     in_table = False
     for line in lines:
         if "Controlled" in line and "status" in line and line.lstrip().startswith("#"):
@@ -266,6 +322,8 @@ def load_vocab(root):
             if types and statuses and types[0] not in ("type",):
                 for t in types:
                     vocab[t] = set(statuses)
+    if mapping:
+        vocab.update({t: set(s) for t, s in mapping.statuses.items()})
     return vocab
 
 
@@ -357,9 +415,11 @@ def run_checks(root, today):
     mapping, problem = load_mapping(root)
     if problem:
         print("warning: %s; using standard property names" % problem, file=sys.stderr)
+    skipped = [TEMPLATES_REL + "/"]
+    skipped += [f for f in (mapping.templates_folder, obsidian_templates_folder(root)) if f]
     files = []
     notes = []
-    for rel, checked in walk(root):
+    for rel, checked in walk(root, skipped):
         files.append(rel)
         if checked and rel.lower().endswith(".md"):
             with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as fh:
@@ -370,7 +430,7 @@ def run_checks(root, today):
                 continue
             notes.append(Note(rel, text, mapping))
     index = Index(files)
-    vocab = load_vocab(root)
+    vocab = load_vocab(root, mapping)
     ignored = load_ignored(root)
     inbound = {}
 

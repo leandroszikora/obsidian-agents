@@ -170,14 +170,13 @@ MAPPED_EXPECTED = {
      "estado 'pausado' is not allowed for tipo 'tarea'"),
     ("bad-date", "01-Backlog/04 Sin Fecha.md", 4,
      "actualizado '18/12/2026' is not a valid YYYY-MM-DD date"),
+    ("status-vocabulary", "03-Decisiones/2026-12-02 Obsoleta.md", 3,
+     "estado 'obsoleta' is not allowed for tipo 'decision'"),
 }
 
 
-class MappedVaultTest(unittest.TestCase):
-    """Intent: a vault that names its properties in its own language through
-    99-Meta/obsidian-agents.json, writes table aliases as [[note\\|alias]] and
-    links into a gitignored local-only folder gets no false errors (OBA-21).
-    """
+class MappedFixture(unittest.TestCase):
+    """A fresh copy of the mapped fixture vault per test."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -192,6 +191,13 @@ class MappedVaultTest(unittest.TestCase):
             report = json.load(fh)
         return proc, {(f["check"], f["path"], f["line"], f["message"])
                       for f in report["findings"]}
+
+
+class MappedVaultTest(MappedFixture):
+    """Intent: a vault that names its properties in its own language through
+    99-Meta/obsidian-agents.json, writes table aliases as [[note\\|alias]] and
+    links into a gitignored local-only folder gets no false errors (OBA-21).
+    """
 
     def test_mapped_keys_aliases_and_ignored_links_leave_only_planted_defects(self):
         proc, found = self.findings()
@@ -223,6 +229,76 @@ class MappedVaultTest(unittest.TestCase):
         proc, found = self.findings()
         self.assertIn("warning: 99-Meta/obsidian-agents.json key 'type_key' must be a "
                       "non-empty string; using standard property names", proc.stderr)
+        self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
+                       "missing frontmatter field 'type'"), found)
+
+
+class MappedStatusesAndTemplatesTest(MappedFixture):
+    """Intent: a mapped vault's own statuses for non-work types (a decision's
+    vigente) pass, and its template folder, named in Obsidian's Templates
+    settings or the mapping, is not audited, so following its own conventions
+    leaves no errors (OBA-27).
+    """
+
+    def config(self):
+        path = os.path.join(self.vault, "99-Meta", "obsidian-agents.json")
+        with open(path, encoding="utf-8") as fh:
+            return path, json.load(fh)
+
+    def write_config(self, **changes):
+        path, raw = self.config()
+        raw.update(changes)
+        for key in [k for k, v in changes.items() if v is None]:
+            del raw[key]
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(raw, fh)
+
+    def test_without_statuses_the_vault_words_for_decisions_are_flagged(self):
+        self.write_config(statuses=None)
+        _, found = self.findings()
+        self.assertIn(("status-vocabulary", "03-Decisiones/2026-12-01 Vigente.md", 3,
+                       "estado 'vigente' is not allowed for tipo 'decision'"), found)
+
+    def test_statuses_replace_the_standard_ones_for_that_type(self):
+        path = os.path.join(self.vault, "03-Decisiones", "2026-12-01 Vigente.md")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text.replace("estado: vigente", "estado: active"))
+        _, found = self.findings()
+        self.assertIn(("status-vocabulary", "03-Decisiones/2026-12-01 Vigente.md", 3,
+                       "estado 'active' is not allowed for tipo 'decision'"), found)
+
+    def test_template_placeholders_are_audited_without_a_templates_folder(self):
+        os.remove(os.path.join(self.vault, ".obsidian", "templates.json"))
+        _, found = self.findings()
+        self.assertIn(("missing-field", "99-Meta/Plantillas/Decisión.md", None,
+                       "missing frontmatter field 'actualizado'"), found)
+
+    def test_templates_folder_key_skips_the_folder_like_obsidian_settings(self):
+        os.remove(os.path.join(self.vault, ".obsidian", "templates.json"))
+        self.write_config(templates_folder="99-Meta/Plantillas/")
+        proc, found = self.findings()
+        self.assertEqual(found, MAPPED_EXPECTED)
+        self.assertEqual(proc.stderr, "")
+
+    def test_links_into_the_skipped_template_folder_still_resolve(self):
+        with open(os.path.join(self.vault, "PROJECT.md"), "a", encoding="utf-8") as fh:
+            fh.write("Template: [[99-Meta/Plantillas/Decisión]].\n")
+        _, found = self.findings()
+        self.assertEqual(found, MAPPED_EXPECTED)
+
+    def test_a_templates_folder_outside_the_vault_is_refused(self):
+        self.write_config(templates_folder="../Plantillas")
+        proc, _ = self.findings()
+        self.assertIn("key 'templates_folder' must name a folder inside the vault",
+                      proc.stderr)
+
+    def test_invalid_statuses_warn_and_fall_back(self):
+        self.write_config(statuses={"decision": "vigente"})
+        proc, found = self.findings()
+        self.assertIn("key 'statuses' must map each type to a non-empty list of strings",
+                      proc.stderr)
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'type'"), found)
 
