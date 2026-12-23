@@ -56,9 +56,12 @@ obsidian-agents/
 │   │   └── tests/                   # Unit tests, a fixture vault with one defect per check, and a mapped (Spanish-key) fixture
 │   ├── project-status/              # Scoped status answers from frontmatter only
 │   │   └── SKILL.md
-│   └── session-sync/                # Session start/close: NOW.md cold start and handoff
+│   ├── session-sync/                # Session start/close: NOW.md cold start and handoff
+│   │   ├── SKILL.md
+│   │   └── handoff-format.md
+│   └── work-flow/                   # Work items, change folders (propose/apply/verify/archive), knowledge sync
 │       ├── SKILL.md
-│       └── handoff-format.md
+│       └── knowledge-sync.md
 ├── agents/                          # Subagent definitions (<name>.md)
 │   ├── memory-gardener.md           # NOW.md budget, 30-day work archiving, superseded decision links (asks first)
 │   ├── status-reporter.md           # Read-only linked status brief from note bodies

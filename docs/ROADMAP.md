@@ -45,7 +45,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [ ] **Two-Stage Scaffolder Skill (`init-vault`)**:
   1. **Interactive Discovery (back-and-forth)**: interview the user to capture, challenge, and confirm the project's **Purpose** and concrete **Objectives** before creating files.
   2. **Lean Vault Generation**: instantiate `templates/` tailored to the confirmed purpose, seeding `PROJECT.md`, `NOW.md`, and *only* the genuine domain concepts that emerged during discovery (no empty boilerplate).
-- [ ] **Work & Local Spec Skill (`work-flow`)**: create lightweight work items, escalate complex ones into OpenSpec-inspired change folders (`propose → apply → verify → archive`), and keep `02-Knowledge/` and `03-Decisions/` in sync.
+- [x] **Work & Local Spec Skill (`work-flow`)**: create lightweight work items, escalate complex ones into OpenSpec-inspired change folders (`propose → apply → verify → archive`) by explicit escalation criteria, and keep `02-Knowledge/`, `03-Decisions/`, and `NOW.md` Active Work in sync.
 - [x] **Session Sync Skill (`session-sync`)**: enforce the `NOW.md` cold-start read budget and cleanly overwrite the session handoff at wrap-up.
 - [x] **Project Status Skill (`project-status`)**: answer scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 - [x] **Status Reporter Subagent (`status-reporter`)**: return a short, linked brief for status questions that need note bodies; read-only.
