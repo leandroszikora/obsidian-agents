@@ -5,10 +5,14 @@ Usage: vault_health.py VAULT [--json [PATH]] [--note [PATH]] [--strict] [--today
 
 A vault with localized property names describes them in the optional
 99-Meta/obsidian-agents.json mapping (type_key, status_key, updated_key,
-created_key, work_types, status_map), the same file hub-sync reads, plus two
+created_key, work_types, status_map), the same file hub-sync reads, plus three
 keys only this checker reads: statuses (each type's allowed statuses in the
-vault's own words) and templates_folder. The folder set in Obsidian's core
-Templates plugin (.obsidian/templates.json) is skipped as well.
+vault's own words), stateless_types (types that carry no status) and
+templates_folder. The folder set in Obsidian's core Templates plugin
+(.obsidian/templates.json) is skipped as well.
+
+Files and folders the vault's root .gitignore lists are never walked or read:
+they are often private material kept out of git, such as bank exports.
 
 Python 3 standard library only. Read-only by default; the only files it can
 write are the JSON report requested with --json and the generated Health note
@@ -86,13 +90,14 @@ class Mapping:
     """A vault's own property names and values, mapped to the standard ones."""
 
     def __init__(self, keys=None, work_types=None, status_map=None, statuses=None,
-                 templates_folder=None):
+                 templates_folder=None, stateless_types=None):
         self.keys = {k: k for k in ("type", "status", "updated", "created")}
         self.keys.update(keys or {})
         self.work_types = work_types or {"work"}
         self.status_map = status_map or {}
         self.statuses = statuses or {}
         self.templates_folder = templates_folder
+        self.stateless_types = stateless_types or set()
 
     def key(self, canonical):
         return self.keys.get(canonical, canonical)
@@ -156,13 +161,22 @@ def load_mapping(root):
                                "list of strings" % CONFIG_REL)
         statuses = {text(t): {text(s) for s in v} for t, v in table.items()}
 
+    stateless_types = set()
+    if "stateless_types" in raw:
+        listed = raw["stateless_types"]
+        if not isinstance(listed, list) or not listed or not all(text(x) for x in listed):
+            return Mapping(), ("%s key 'stateless_types' must be a non-empty list of "
+                               "strings" % CONFIG_REL)
+        stateless_types = {text(x).lower() for x in listed}
+
     templates_folder = None
     if "templates_folder" in raw:
         templates_folder = folder_prefix(raw["templates_folder"])
         if templates_folder is None:
             return Mapping(), ("%s key 'templates_folder' must name a folder inside "
                                "the vault" % CONFIG_REL)
-    return Mapping(keys, work_types, status_map, statuses, templates_folder), None
+    return Mapping(keys, work_types, status_map, statuses, templates_folder,
+                   stateless_types), None
 
 
 def folder_prefix(value):
@@ -274,23 +288,29 @@ def line_of(text, pos):
     return text.count("\n", 0, pos) + 1
 
 
-def walk(root, skipped=(TEMPLATES_REL + "/",)):
+def walk(root, skipped=(TEMPLATES_REL + "/",), ignored=()):
     """Yield (relpath, is_checked) for visible files; skip symlinks and hidden.
 
     Files under a skipped folder prefix (templates) are listed so links to them
-    resolve, but are not checked.
+    resolve, but are not checked. Gitignored files and folders are not listed
+    at all, so nothing inside them is ever opened.
     """
     skipped = tuple(p.lower() for p in skipped)
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        base = os.path.relpath(dirpath, root).replace(os.sep, "/")
+        base = "" if base == "." else base + "/"
         dirnames[:] = sorted(
             d for d in dirnames
             if not d.startswith(".") and not os.path.islink(os.path.join(dirpath, d))
+            and not ignored_path(base + d, ignored, is_dir=True)
         )
         for fname in sorted(filenames):
             full = os.path.join(dirpath, fname)
             if fname.startswith(".") or os.path.islink(full):
                 continue
-            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            rel = base + fname
+            if ignored_path(rel, ignored, is_dir=False):
+                continue
             yield rel, not rel.lower().startswith(skipped)
 
 
@@ -354,7 +374,12 @@ class Index:
 
 
 def load_ignored(root):
-    """Patterns from the vault's root .gitignore; negations are not supported."""
+    """Patterns from the vault's root .gitignore; negations are not supported.
+
+    Each pattern is (glob, dir_only, anchored). As in git, a pattern with a
+    slash before its end is matched against the path from the vault root, and
+    one without is matched against a name at any depth.
+    """
     try:
         with open(os.path.join(root, ".gitignore"), encoding="utf-8") as fh:
             lines = fh.read().splitlines()
@@ -366,10 +391,28 @@ def load_ignored(root):
         if not line or line.startswith(("#", "!")):
             continue
         dir_only = line.endswith("/")
-        line = line.strip("/").lower()
+        line = line.rstrip("/").lower()
+        if line.startswith("**/"):
+            line = line[3:]
+        anchored = "/" in line
+        line = line.lstrip("/")
         if line:
-            patterns.append((line, dir_only))
+            patterns.append((line, dir_only, anchored))
     return patterns
+
+
+def ignored_path(rel, patterns, is_dir):
+    """True when a vault-relative path or one of its folders is gitignored."""
+    parts = [p for p in rel.lower().split("/") if p]
+    for i in range(len(parts)):
+        folder = i < len(parts) - 1 or is_dir
+        prefix = "/".join(parts[:i + 1])
+        for pattern, dir_only, anchored in patterns:
+            if dir_only and not folder:
+                continue
+            if fnmatch.fnmatchcase(prefix if anchored else parts[i], pattern):
+                return True
+    return False
 
 
 def is_ignored(target, patterns):
@@ -378,21 +421,11 @@ def is_ignored(target, patterns):
     Such targets are often missing on purpose (a clone without the local-only
     folder), so a missing hit there is not a broken link.
     """
-    parts = [p for p in target.lower().replace("\\", "/").split("/") if p]
-    if len(parts) < 2 or not patterns:
+    path = "/".join(p for p in target.lower().replace("\\", "/").split("/") if p)
+    if "/" not in path or not patterns:
         return False
-    for i in range(len(parts)):
-        last = i == len(parts) - 1
-        prefix = "/".join(parts[:i + 1])
-        names = [parts[i]] + ([parts[i] + ".md"] if last else [])
-        paths = [prefix] + ([prefix + ".md"] if last else [])
-        for pattern, dir_only in patterns:
-            if dir_only and last:
-                continue
-            candidates = paths if "/" in pattern else names
-            if any(fnmatch.fnmatchcase(c, pattern) for c in candidates):
-                return True
-    return False
+    # A link may leave out the .md of the file it points to.
+    return any(ignored_path(p, patterns, is_dir=False) for p in (path, path + ".md"))
 
 
 def link_target(raw):
@@ -417,9 +450,10 @@ def run_checks(root, today):
         print("warning: %s; using standard property names" % problem, file=sys.stderr)
     skipped = [TEMPLATES_REL + "/"]
     skipped += [f for f in (mapping.templates_folder, obsidian_templates_folder(root)) if f]
+    ignored = load_ignored(root)
     files = []
     notes = []
-    for rel, checked in walk(root, skipped):
+    for rel, checked in walk(root, skipped, ignored):
         files.append(rel)
         if checked and rel.lower().endswith(".md"):
             with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as fh:
@@ -431,7 +465,6 @@ def run_checks(root, today):
             notes.append(Note(rel, text, mapping))
     index = Index(files)
     vocab = load_vocab(root, mapping)
-    ignored = load_ignored(root)
     inbound = {}
 
     for note in notes:
@@ -514,6 +547,9 @@ def parse_date(value):
 def check_frontmatter(note, vocab, today, add):
     key = note.mapping.key
     missing = [k for k in REQUIRED if k not in note.fm or not note.fm[k][0]]
+    types = {(t or "").lower() for t in (note.raw("type"), note.get("type"))}
+    if types & note.mapping.stateless_types:
+        missing = [k for k in missing if k != "status"]
     for name in missing:
         add("missing-field", note.rel, None, "missing frontmatter field '%s'" % key(name))
     status = note.get("status")
