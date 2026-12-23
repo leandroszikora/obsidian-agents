@@ -32,7 +32,7 @@ Use the script path relative to this skill's folder if the working directory is 
 | `--strict` | Exit 1 when there are errors (warnings never fail). Use in hooks and CI. |
 | `--today YYYY-MM-DD` | Date used for ages; for reproducible runs. |
 
-The script never edits user notes (only the files requested via `--json` or `--note`). It skips template folders (`99-Meta/Templates/`, the folder set in Obsidian's core Templates plugin in `.obsidian/templates.json`, and `templates_folder` below), generated Health notes, `.obsidian/`, other hidden folders and files, and symlinks. `AGENTS.md` and `CLAUDE.md` are not held to the frontmatter contract. Exit codes: 0 ok, 1 errors under `--strict`, 2 bad arguments or refused overwrite.
+The script never edits user notes (only the files requested via `--json` or `--note`). It skips template folders (`99-Meta/Templates/`, the folder set in Obsidian's core Templates plugin in `.obsidian/templates.json`, and `templates_folder` below), generated Health notes, `.obsidian/`, other hidden folders and files, and symlinks. Files and folders listed in the vault's root `.gitignore` (for example a private `Datos/` folder) are never walked or opened, so nothing inside them is read or reported; a pattern with a slash before its end, such as `/Datos/`, matches from the vault root, and one without, such as `*.csv`, matches at any depth. `AGENTS.md` and `CLAUDE.md` are not held to the frontmatter contract. Exit codes: 0 ok, 1 errors under `--strict`, 2 bad arguments or refused overwrite.
 
 ### Vaults with their own property names
 
@@ -44,6 +44,7 @@ A vault that writes its properties in another language (for example `tipo`, `est
 | `work_types` | The vault's type words for work items; they are checked as `work`. |
 | `status_map` | The vault's work statuses mapped to the standard ones (for example `"en-progreso": "in-progress"`). |
 | `statuses` | Allowed statuses for other types, in the vault's own words; they replace the standard list for that type (for example `"decision": ["vigente", "superado"]`). List them in the standard order of that type's vocabulary, so `session-sync`, `work-flow` and `memory-gardener` can tell which word means `active` and which `superseded`. `hub-sync` does not read it and accepts only work statuses in `status_map`. |
+| `stateless_types` | Types that carry no status, in the vault's own words (for example `["concepto", "moc", "snapshot"]`). Notes of these types need no `status`; they still need `type` and `updated`, and a status they do have is still checked. |
 | `templates_folder` | A template folder to skip besides `99-Meta/Templates/`, so empty placeholders are not reported (for example `"99-Meta/Plantillas"`). Not needed when Obsidian's Templates plugin already names it. |
 
 Findings name the vault's own keys and values. If the file is unreadable or a key has the wrong shape, the checker prints a warning on stderr and falls back to the standard names.
@@ -52,8 +53,8 @@ Findings name the vault's own keys and values. If the file is unreadable or a ke
 
 Errors (the vault contract is broken):
 
-1. `broken-link`: a `[[wikilink]]` or `![[embed]]` that resolves to no note or file. Code spans, code fences and HTML comments are ignored. Table aliases written as `[[note\|alias]]` resolve like `[[note|alias]]`. A path link such as `[[local-folder/Note]]` into a file or folder listed in the vault's root `.gitignore` is not reported, since that folder is kept out of git on purpose (negated `!` patterns are not supported).
-2. `missing-field`: no `type`, `status` or `updated` in the frontmatter (or the vault's mapped names for them).
+1. `broken-link`: a `[[wikilink]]` or `![[embed]]` that resolves to no note or file. Code spans, code fences and HTML comments are ignored. Table aliases written as `[[note\|alias]]` resolve like `[[note|alias]]`. A path link such as `[[local-folder/Note]]` into a file or folder listed in the vault's root `.gitignore` is not reported, since that folder is kept out of git on purpose (negated `!` patterns are not supported). Because the checker never lists ignored folders, a bare-name link such as `[[Note]]` to a note inside one is reported; link it by path instead.
+2. `missing-field`: no `type`, `status` or `updated` in the frontmatter (or the vault's mapped names for them). Types listed in the mapping's `stateless_types` need no `status`.
 3. `status-vocabulary`: `status` has spaces or is not allowed for the note's `type`. The vocabulary is read from the status table in `99-Meta/Vault Conventions.md` and the mapping's `statuses`; unknown types are not checked. Mapped work statuses are checked after `status_map` translates them.
 4. `bad-date`: `created`, `updated`, `date`, `due` or `closed` is not a valid `YYYY-MM-DD`.
 5. `unquoted-wikilink`: a wikilink in frontmatter that is not inside quotes.

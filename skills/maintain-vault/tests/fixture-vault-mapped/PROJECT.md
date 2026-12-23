@@ -19,3 +19,5 @@ Not ignored: [[otro/Perdida]].
 To review: [[03 Estado Raro]], [[04 Sin Fecha]], [[05 Sin Estado]].
 
 Decisions: [[2026-12-01 Vigente]], [[2026-12-02 Obsoleta]].
+
+Concepts: [[Interés compuesto]].

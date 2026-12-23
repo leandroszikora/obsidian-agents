@@ -303,5 +303,143 @@ class MappedStatusesAndTemplatesTest(MappedFixture):
                        "missing frontmatter field 'type'"), found)
 
 
+class StatelessTypesTest(MappedFixture):
+    """Intent: types a vault declares stateless in stateless_types (concepts,
+    MOCs, snapshots) need no status, while every other type still does, so a
+    vault whose contract says those notes carry no estado gets no false
+    missing-field errors.
+    """
+
+    CONCEPT = "02-Conocimiento/Interés compuesto.md"
+
+    def write_config(self, **changes):
+        path = os.path.join(self.vault, "99-Meta", "obsidian-agents.json")
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+        raw.update(changes)
+        for key in [k for k, v in changes.items() if v is None]:
+            del raw[key]
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(raw, fh)
+
+    def test_a_stateless_type_needs_no_status_but_others_still_do(self):
+        _, found = self.findings()
+        self.assertNotIn(self.CONCEPT, {f[1] for f in found})
+        self.assertIn(("missing-field", "01-Backlog/05 Sin Estado.md", None,
+                       "missing frontmatter field 'estado'"), found)
+
+    def test_without_stateless_types_the_concept_must_have_a_status(self):
+        self.write_config(stateless_types=None)
+        _, found = self.findings()
+        self.assertIn(("missing-field", self.CONCEPT, None,
+                       "missing frontmatter field 'estado'"), found)
+
+    def test_a_stateless_type_still_needs_its_date(self):
+        path = os.path.join(self.vault, *self.CONCEPT.split("/"))
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text.replace("actualizado: 2026-12-18\n", ""))
+        _, found = self.findings()
+        self.assertEqual({f for f in found if f[1] == self.CONCEPT},
+                         {("missing-field", self.CONCEPT, None,
+                           "missing frontmatter field 'actualizado'")})
+
+    def test_type_words_match_case_insensitively(self):
+        self.write_config(stateless_types=["Concepto"])
+        _, found = self.findings()
+        self.assertNotIn(self.CONCEPT, {f[1] for f in found})
+
+    def test_invalid_stateless_types_warn_and_fall_back(self):
+        self.write_config(stateless_types="concepto")
+        proc, found = self.findings()
+        self.assertIn("key 'stateless_types' must be a non-empty list of strings",
+                      proc.stderr)
+        self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
+                       "missing frontmatter field 'type'"), found)
+
+
+# Runs the checker under an audit hook that records every path the process
+# opens or lists, so a test can prove a folder was never touched.
+AUDIT_RUNNER = """
+import os, runpy, sys
+seen = []
+def hook(event, args):
+    if event in ("open", "os.scandir", "os.listdir") and args and args[0] is not None:
+        seen.append(os.fsdecode(args[0]) if not isinstance(args[0], int) else "")
+sys.addaudithook(hook)
+script, log = sys.argv[1], sys.argv[2]
+sys.argv = [script] + sys.argv[3:]
+try:
+    runpy.run_path(script, run_name="__main__")
+finally:
+    with open(log, "w", encoding="utf-8") as fh:
+        fh.write("\\n".join(seen))
+"""
+
+
+class GitignoredFoldersTest(MappedFixture):
+    """Intent: files and folders the vault's root .gitignore lists (a Datos/
+    folder of bank exports) are never walked or read, so the checker neither
+    opens them nor reports findings inside them.
+    """
+
+    def setUp(self):
+        super().setUp()
+        defect = "---\nnot: frontmatter\n---\n\n[[Missing In Private]]\n"
+        for rel in ("privado/notas/Acta.md", "Datos/export/conversations.md",
+                    "Archivo/Datos/Resumen.md", "01-Backlog/extracto.csv",
+                    "01-Backlog/extracto.md"):
+            path = os.path.join(self.vault, *rel.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(defect)
+        with open(os.path.join(self.vault, ".gitignore"), "a", encoding="utf-8") as fh:
+            fh.write("/Datos/\n*.csv\n01-Backlog/extracto.md\n")
+
+    def opened(self):
+        log = os.path.join(self.tmp, "opened.txt")
+        runner = os.path.join(self.tmp, "runner.py")
+        with open(runner, "w", encoding="utf-8") as fh:
+            fh.write(AUDIT_RUNNER)
+        report = os.path.join(self.tmp, "report.json")
+        proc = subprocess.run([sys.executable, "-I", runner, SCRIPT, log, self.vault,
+                               "--today", TODAY, "--json", report],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with open(log, encoding="utf-8") as fh:
+            paths = {os.path.relpath(p, self.vault).replace(os.sep, "/")
+                     for p in fh.read().splitlines()
+                     if p and os.path.isabs(p) and p.startswith(self.vault)}
+        with open(report, encoding="utf-8") as fh:
+            return paths, json.load(fh)
+
+    def test_ignored_folders_and_files_are_never_opened_or_listed(self):
+        paths, _ = self.opened()
+        self.assertIn("01-Backlog/01 En Curso.md", paths)
+        touched = sorted(p for p in paths if p.startswith(("privado", "Datos"))
+                         or "extracto" in p)
+        self.assertEqual(touched, [])
+
+    def test_a_root_anchored_pattern_ignores_only_the_root_folder(self):
+        paths, report = self.opened()
+        self.assertIn("Archivo/Datos/Resumen.md", paths)
+        found = {(f["check"], f["path"]) for f in report["findings"]}
+        self.assertIn(("missing-field", "Archivo/Datos/Resumen.md"), found)
+
+    def test_nothing_inside_ignored_paths_is_reported(self):
+        _, report = self.opened()
+        reported = {f["path"] for f in report["findings"]}
+        self.assertEqual({p for p in reported if not p.startswith("Archivo/")},
+                         {f[1] for f in MAPPED_EXPECTED})
+
+    def test_without_the_gitignore_the_folders_are_audited(self):
+        os.remove(os.path.join(self.vault, ".gitignore"))
+        _, found = self.findings()
+        reported = {f[1] for f in found}
+        self.assertTrue({"privado/notas/Acta.md", "Datos/export/conversations.md",
+                         "01-Backlog/extracto.md"} <= reported)
+
+
 if __name__ == "__main__":
     unittest.main()
