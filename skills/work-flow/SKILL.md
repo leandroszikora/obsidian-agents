@@ -44,6 +44,7 @@ These rules keep `Work.base`, `session-sync`, `project-status` and the `maintain
 - **`format`.** `note` for a lightweight item, `change-folder` on `proposal.md`.
 - **Links.** Quote every wikilink in YAML (`related: ["[[Other Note]]"]`). In prose use `[[wikilinks]]`, never backtick note paths. Inside a change folder, link companions by folder-qualified path with an alias (`[[03-sync-api/design|design]]`), because every change folder has files named `proposal`, `design`, `spec` and `tasks` and a bare `[[design]]` is ambiguous.
 - **Stable names.** Never rename a note or folder after creating it. The only move is the escalation in step 5, and it retargets every link first.
+- **Milestone status lives on the work note.** `PROJECT.md` lists milestones as `[[wikilinks]]` under `## Milestones` and `NOW.md` names the current milestone by link; never write a checkbox or a status word for a milestone there.
 - **No `.base` edits.** The skill never writes to `99-Meta/Bases/` or `99-Meta/Templates/`.
 
 ## 3. Pick the operation
@@ -56,7 +57,7 @@ These rules keep `Work.base`, `session-sync`, `project-status` and the `maintain
 | Start or continue a change | Step 7, apply |
 | Check a change is done | Step 8, verify |
 | Close a change | Step 9, archive |
-| Start, block, finish or drop a lightweight item | Step 10 |
+| Start, block, finish or drop a lightweight item | Step 10 (a note with `escalate_on_start: true` goes through step 5 first) |
 
 Every operation that changes a `status` ends with step 11 (NOW.md) and step 12 (check).
 
@@ -71,12 +72,12 @@ Work units are numbered with a two-digit prefix. The next number is one more tha
 
 1. Ask for anything missing: a short title, the goal in one or two sentences, and the area. Default `priority: medium`, `effort: s`, `status: ready`; use `idea` when the user is only capturing a thought and has not committed to doing it.
 2. Check the escalation criteria (section "Escalation criteria" below). If any hard trigger applies, say which and offer to start a change folder instead.
-3. Copy `<vault>/99-Meta/Templates/Work Item.md` to `<vault>/01-Work/NN Short Title.md`. Fill `status`, `area`, `priority`, `effort`, `created` and `updated` (today), and `related` with any notes the user named. Replace `{{Title}}`, write the goal, and list the first tasks as checkboxes. Leave the template's guidance comment in `## Notes` unless the user writes notes.
+3. Copy `<vault>/99-Meta/Templates/Work Item.md` to `<vault>/01-Work/NN Short Title.md`. Fill `status`, `area`, `priority`, `effort`, `created` and `updated` (today), and `related` with any notes the user named. Replace the title comment in the heading with the title, write the goal in place of the Goal comment, and replace the Tasks comment with the first tasks as checkboxes. Remove the `escalate_on_start` comment, and set `escalate_on_start: true` when the user says the item is multi-session or architectural by nature, else leave it `false`. Leave the template's guidance comment in `## Notes` unless the user writes notes. If the user calls the item a milestone or objective, add `- [[NN Short Title]]` under `## Milestones` in `PROJECT.md` (never a checkbox) and set `updated` there.
 4. If the status is `in-progress` or `blocked`, run step 11.
 
 ## Escalation criteria
 
-Escalate a work item into a change folder when **any hard trigger** holds, or when **two or more soft signals** hold. Otherwise keep it a single note. The user can always force either way; record their reason on the first line of the body.
+Escalate a work item into a change folder when **any hard trigger** holds, or when **two or more soft signals** hold. Otherwise keep it a single note. The user can always force either way; record their reason on the first line of the body. A note with `escalate_on_start: true` already carries that reason: it needs no first-line text.
 
 Hard triggers:
 
@@ -97,7 +98,7 @@ Stay a note when it is a single-session fix, chore or doc edit that changes no r
 
 1. Read the note. Confirm with the user that it meets the escalation criteria, naming the trigger.
 2. Create `<vault>/01-Work/NN-short-slug/`, keeping the note's own `NN` so the history stays readable.
-3. Build `proposal.md` from `99-Meta/Templates/Change Folder/proposal.md`, carrying over the note's `status`, `area`, `priority`, `effort`, `created`, `due` and `related`. Set `format: change-folder` and `updated` to today. Move the note's goal into `## Why` and its open tasks into `tasks.md` (step 6).
+3. Build `proposal.md` from `99-Meta/Templates/Change Folder/proposal.md`, carrying over the note's `status`, `area`, `priority`, `effort`, `created`, `due` and `related`; drop `escalate_on_start`, which has done its work. Set `format: change-folder` and `updated` to today. Move the note's goal into `## Why` and its open tasks into `tasks.md` (step 6).
 4. Search the vault for links to the note: `[[NN Short Title]]`, `[[NN Short Title|...]]`, `[[01-Work/NN Short Title]]` and embeds. List each one and the replacement `[[01-Work/NN-short-slug/proposal|NN Short Title]]`.
 5. Show the user the new folder, the link updates and that the old note will be removed. **Wait for a yes.** Then retarget the links and delete the old note, so `Work.base` shows the unit once. With Obsidian CLI available, `obsidian move` may do the retargeting.
 6. Continue with step 6 to fill the remaining files.
@@ -112,7 +113,7 @@ Goal: a change folder the user can approve before work starts.
    - `proposal.md`: `## Why` (the problem, one paragraph), `## Scope` with In and Out of Scope, and `area`, `priority`, `effort`. Keep the Archive Checklist as is.
    - `design.md`: the technical approach, the alternatives weighed, and risks with mitigations. If the change needs a decision, name it here; the decision note is written at archive.
    - `spec.md`: the behavioral delta. Under `## ADDED`, `## MODIFIED` and `## REMOVED`, one GIVEN / WHEN / THEN scenario per bullet. Name the target `02-Knowledge/` spec or concept for each (for example `Target: [[Sync API]]`). Write `- None` under an empty heading.
-   - `tasks.md`: ordered, checkable steps that implement the design, then the template's last two steps (verify against the spec, complete the archive checklist).
+   - `tasks.md`: ordered, checkable steps that implement the design, written in place of the template's comment, then the template's last two steps (verify against the spec, complete the archive checklist).
 4. Set `proposal.md` to `status: ready`, or `idea` if the user is still shaping it. The template's `in-progress` is only for work that starts at once.
 5. Show the user the proposal summary, the delta and the tasks, and ask for approval before applying. Adjust the files on feedback.
 
@@ -148,7 +149,7 @@ If the user drops a change instead, set `proposal.md` to `status: discarded` wit
 
 | Event | Edit on the note |
 |---|---|
-| Start | `status: in-progress` |
+| Start | `status: in-progress`; when `escalate_on_start: true`, escalate with step 5 before starting |
 | Block | `status: blocked`, first body line `> Blocked: <reason>` |
 | Unblock | remove the blocked line, `status: in-progress` |
 | Finish | tick the done tasks, `status: done`, `closed` today |

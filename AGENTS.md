@@ -68,7 +68,7 @@ obsidian-agents/
 │   ├── status-reporter.md           # Read-only linked status brief from note bodies
 │   └── vault-hygiene.md             # Read-only audit: runs vault_health.py, returns a ranked report
 ├── templates/
-│   └── vault-v0.1/                  # Minimal generic vault template (v0.1)
+│   └── vault-v1.0/                  # Minimal generic vault template (v1.0)
 ├── .agents/
 │   └── skills -> ../skills          # Discovery for Antigravity
 └── .claude/

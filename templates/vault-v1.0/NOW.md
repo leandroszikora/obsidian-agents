@@ -12,7 +12,7 @@ updated: YYYY-MM-DD
 
 - **Project**: [[PROJECT|{{Project Name}}]]
 - **Purpose**: <!-- 1–2 line summary -->
-- **Current Milestone**: <!-- Current phase or focus -->
+- **Current Milestone**: <!-- A [[wikilink]] to the milestone work item, plus the phase. Status lives on the work note. -->
 
 ## Active Work
 
@@ -29,10 +29,10 @@ updated: YYYY-MM-DD
 > Overwrite this section at the end of each session (do not append endlessly).
 
 - **Date**: YYYY-MM-DD
-- **Agent**: <!-- Antigravity | Claude | Codex | Human -->
+- **Agent**: <!-- Antigravity | Claude Code | Codex | Human -->
 - **What changed**:
   - ...
 - **Next step**:
   - ...
 - **Blockers / Open questions**:
-  - None
+  - None <!-- carry forward every question the previous handoff left open, unless this session answered it -->

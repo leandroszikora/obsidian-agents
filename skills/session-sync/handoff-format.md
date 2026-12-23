@@ -10,7 +10,7 @@ The `## Last Session Handoff` section of `NOW.md` holds one handoff. Close mode 
 > Overwrite this section at the end of each session (do not append endlessly).
 
 - **Date**: YYYY-MM-DD
-- **Agent**: Antigravity | Claude | Codex | Human
+- **Agent**: Antigravity | Claude Code | Codex | Human
 - **What changed**:
   - <one line per change, linking notes with [[wikilinks]]>
 - **Next step**:
@@ -23,10 +23,11 @@ The `## Last Session Handoff` section of `NOW.md` holds one handoff. Close mode 
 
 - Keep the heading and the blockquote line exactly as shown; replace everything below them up to the next `##` heading or end of file.
 - Date is the session's date, in full ISO form.
-- Agent is the runtime that wrote the handoff.
+- Agent is the runtime that wrote the handoff, spelled exactly as in the layout (`Claude Code`, not `Claude`).
 - At most 5 bullets under What changed, one line each. Summarize; do not paste diffs or logs.
 - Next step is concrete and actionable by an agent with no memory of this session.
-- Write `None` under Blockers when there are none.
+- Under Blockers / Open questions, carry forward every question the previous handoff left open unless this session answered it; say so in What changed when you answered one. Write `None` only when nothing is open.
+- Link notes with plain `[[wikilinks]]`. A wikilink inside backticks shows as code in Obsidian.
 
 ## Example
 
@@ -36,7 +37,7 @@ The `## Last Session Handoff` section of `NOW.md` holds one handoff. Close mode 
 > Overwrite this section at the end of each session (do not append endlessly).
 
 - **Date**: 2026-12-21
-- **Agent**: Claude
+- **Agent**: Claude Code
 - **What changed**:
   - Drafted [[01 Define export format]] and moved it to in-progress.
   - Recorded [[2026-12-21 Use plain Markdown exports]] as an active decision.

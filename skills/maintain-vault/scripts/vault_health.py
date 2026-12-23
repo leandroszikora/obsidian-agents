@@ -499,7 +499,14 @@ def run_checks(root, today):
         if not note.rel.startswith("99-Meta/") and frontmatter_note:
             for m in INLINE_CODE.finditer(mask_code(note.text, inline=False)):
                 content = m.group(2).strip()
-                if content.lower().endswith(".md") and "\n" not in content:
+                wiki = re.fullmatch(r"\[\[([^\[\]\n]+)\]\]", content)
+                if wiki:
+                    # Only a target that resolves is a real link written wrongly;
+                    # a backticked example of link syntax stays legitimate.
+                    if [h for h in index.resolve(link_target(wiki.group(1))) if h != note.rel]:
+                        add("backtick-path", note.rel, line_of(note.text, m.start()),
+                            "wikilink `%s` in backticks shows as code, not a link" % content)
+                elif content.lower().endswith(".md") and "\n" not in content:
                     path = content[2:] if content.startswith("./") else content
                     if [h for h in index.resolve(path) if h != note.rel]:
                         add("backtick-path", note.rel, line_of(note.text, m.start()),

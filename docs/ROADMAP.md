@@ -19,9 +19,9 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 ---
 
-## Phase 2 — Minimal Generic Template (v0.1) & Dogfooding Vault *(Current)*
+## Phase 2 — Minimal Generic Template (v1.0) & Dogfooding Vault *(Completed)*
 
-**Goal**: Ship a lean v0.1 vault template grounded in 5 core architecture decisions, immediately validate it by dogfooding `obsidian-agents` across Antigravity + Claude, and harden to v1.0 from real friction.
+**Goal**: Ship a lean vault template (v0.1, hardened to v1.0 from real friction) grounded in 5 core architecture decisions, immediately validate it by dogfooding `obsidian-agents` across Antigravity + Claude, and harden to v1.0 from real friction.
 
 ### Architecture Decisions Locked In
 1. **Single canonical work unit (`01-Work/`)**: lightweight 1-file work item by default; escalates into an OpenSpec-inspired change folder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`) only when complex. Queried together by `Work.base`.
@@ -32,13 +32,13 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 ### Milestones
 - [x] Define Repo ↔ Vault binding contract (`.obsidian-agents.example.json` + `.gitignore`).
-- [x] Create `templates/vault-v0.1/` with lean folder core, `PROJECT.md`, `NOW.md`, `99-Meta/Vault Conventions.md`, `Work.base`, `Hygiene.base`, and minimal note templates.
+- [x] Create `templates/vault-v0.1/` (now `templates/vault-v1.0/`) with lean folder core, `PROJECT.md`, `NOW.md`, `99-Meta/Vault Conventions.md`, `Work.base`, `Hygiene.base`, and minimal note templates.
 - [x] Bootstrap the local dogfooding vault for `obsidian-agents` and bind it via `.obsidian-agents.local.json`.
-- [ ] Run real multi-agent sessions (Antigravity + Claude) against the dogfooding vault and refine `templates/` to v1.0 based on real usage.
+- [x] Run real multi-agent sessions (Antigravity + Claude) against the dogfooding vault and refine `templates/` to v1.0 based on real usage.
 
 ---
 
-## Phase 3 — Core Multi-Agent Skills
+## Phase 3 — Core Multi-Agent Skills *(Completed)*
 
 **Goal**: Implement core skills using the common `skills/<name>/SKILL.md` standard (compatible with Antigravity, Claude, and other agents).
 
@@ -51,7 +51,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [x] **Status Reporter Subagent (`status-reporter`)**: return a short, linked brief for status questions that need note bodies; read-only.
 - [x] **Add Section Skill (`add-section`)**: interview for a new vault section's purpose, then create its numbered folder, type and status vocabulary, template, and optional Base; refuse reused folder numbers or type names.
 - [x] **Hub Sync Skill & Project Vault Contract (`hub-sync`)**: expose Hub fields in `PROJECT.md` frontmatter (`name`, `status`, `phase`, `next`, `updated`, `repo`), optional `99-Meta/obsidian-agents.json` per-vault mapping, extended registry columns (`Name`, `Key`, `Vault Path`, `Code Path`, `Project`, `Remote`) with optional root/pattern layout and `.obsidian-agents.local.json` pairing checks, read-only stdlib Python sync script writing guarded project snapshot notes into a Hub vault, and an example `Projects.base`.
-- [ ] Verify end-to-end compatibility in both Antigravity and Claude Code (Claude.ai/Desktop via manual skill upload as a secondary target).
+- [x] Verify end-to-end compatibility in both Antigravity and Claude Code (headless runs; Claude.ai/Desktop via manual skill upload is a secondary target, not covered).
 
 ---
 
@@ -62,7 +62,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [x] **Vault Health Checker & Skill (`maintain-vault`)**: a stdlib-only Python checker (`vault_health.py`, 12 checks, `--json` report at `99-Meta/health.json`, `--note` generated `99-Meta/Health.md` with overwrite guard, `--strict` for hooks, honors the optional `99-Meta/obsidian-agents.json` property-name mapping, its per-type `statuses`, `stateless_types` and `templates_folder`, and Obsidian's Templates folder, escaped table aliases, and links into gitignored folders, which it never walks or reads) plus a skill that audits broken wikilinks, missing frontmatter, prose statuses, invalid dates, backtick paths that should be wikilinks, orphan notes, stale living notes, aging inbox items, and literal secrets (report first and confirm before modifying), complementing `Hygiene.base` via `99-Meta/Health View.md`. Includes an optional pre-commit hook and automatic refresh in `session-sync` close mode.
 - [x] **Vault Hygiene Subagent (`vault-hygiene`)**: read-only agent that runs the checker and returns a ranked report.
 - [x] **Memory Gardener / State Compactor Subagent (`memory-gardener`)**: keep `NOW.md` under its 150-line budget, archive `done` work items older than 30 days into `01-Work/Archive/`, and ensure superseded decisions are properly linked (lists every move and asks first).
-- [x] Define execution routines (on demand, at session close, and at milestone close) in `templates/vault-v0.1/99-Meta/Vault Conventions.md`.
+- [x] Define execution routines (on demand, at session close, and at milestone close) in `templates/vault-v1.0/99-Meta/Vault Conventions.md`.
 
 ---
 

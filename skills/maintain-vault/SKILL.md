@@ -5,7 +5,7 @@ description: Audits an obsidian-agents vault with a read-only checker (broken wi
 
 # Maintain Vault
 
-Reports first, edits only after a yes. The checker is plain Python 3 (standard library only) and works without Obsidian, so any agent can run it.
+Reports first, edits only after a yes. A report-only request writes nothing, `99-Meta/Health.md` and `99-Meta/health.json` included: run the checker without `--json` and `--note`, and offer to refresh them afterwards. The checker is plain Python 3 (standard library only) and works without Obsidian, so any agent can run it.
 
 ## 1. Locate the vault
 
@@ -18,6 +18,8 @@ Same order as `session-sync`, stopping at the first that works:
 Call it `<vault>`.
 
 ## 2. Run the checker
+
+For a report-only request, run it without `--json` and `--note`. To refresh the Health files (after fixing, or when the user asks for the health report to be refreshed), use:
 
 ```bash
 python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --json --note
@@ -64,7 +66,7 @@ Errors (the vault contract is broken):
 
 Warnings (worth fixing, not breaking):
 
-8. `backtick-path`: a note path in backticks (for example `01-Work/Some Note.md`) that exists in the vault and should be a wikilink. Notes under `99-Meta/` are not scanned, since the conventions quote paths on purpose.
+8. `backtick-path`: a note path in backticks (for example `01-Work/Some Note.md`) that exists in the vault, or a whole `[[wikilink]]` to an existing note in backticks (Obsidian shows it as code, not a link); both should be plain wikilinks. Notes under `99-Meta/` are not scanned, since the conventions quote paths on purpose.
 9. `orphan`: a note nothing else links to. Root files, `99-Meta/` and `00-Inbox/` are exempt.
 10. `stale-living`: a `concept` or `spec` note, or any note with `nature: living`, not updated for more than 60 days. Snapshots and closed statuses (`archived`, `superseded`, `deprecated`, `done`, `discarded`) are never stale, so notes that are meant to stay still do not flood the list.
 11. `inbox-aging`: an item in `00-Inbox/` older than 14 days by `created` (or `updated` when `created` is absent).

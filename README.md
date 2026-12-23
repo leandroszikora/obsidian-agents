@@ -37,7 +37,7 @@ If you are an individual building your own projects, ideas, or business using yo
 ## Skills
 
 - [`add-section`](./skills/add-section/SKILL.md) — Interviews you about a new vault section's purpose, then creates its numbered folder, registers its type and status vocabulary, adds a template and optional Base, and refuses a reused folder number or type name.
-- [`init-vault`](./skills/init-vault/SKILL.md) — Interviews you to confirm the project's purpose, objectives and domain concepts, then creates a lean vault from `templates/vault-v0.1/` in an empty or new folder, offers the repository binding, and runs the health checker.
+- [`init-vault`](./skills/init-vault/SKILL.md) — Interviews you to confirm the project's purpose, objectives and domain concepts, then creates a lean vault from `templates/vault-v1.0/` in an empty or new folder, offers the repository binding, and runs the health checker.
 - [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads only `NOW.md` for a cold start; close mode overwrites the session handoff, refreshes the active work and decision lists, keeps `NOW.md` within 150 lines, and refreshes `99-Meta/Health.md` when the checker is available.
 - [`project-status`](./skills/project-status/SKILL.md) — Answers scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 - [`work-flow`](./skills/work-flow/SKILL.md) — Creates one-file work items, escalates complex ones into change folders (`proposal.md`, `design.md`, `spec.md`, `tasks.md`) that go propose → apply → verify → archive, folds the spec delta into `02-Knowledge/` and decisions into `03-Decisions/` at archive, and keeps `NOW.md` Active Work current.
@@ -54,10 +54,10 @@ If you are an individual building your own projects, ideas, or business using yo
 
 - [AGENTS.md](./AGENTS.md) — Shared multi-agent instructions and conventions (single source of truth; imported by [CLAUDE.md](./CLAUDE.md)).
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased project roadmap.
-- [templates/vault-v0.1/](./templates/vault-v0.1/) — Minimal generic vault template (v0.1) for dogfooding and validation.
+- [templates/vault-v1.0/](./templates/vault-v1.0/) — Minimal generic vault template (v1.0), hardened from dogfooding and multi-agent sessions.
 - [.obsidian-agents.example.json](./.obsidian-agents.example.json) — Example local Repo ↔ Vault binding file.
 
 ## Current Status
 
 - **Phase 1 (Public repository setup and purpose)**: Completed.
-- **Phase 2 (Minimal generic template v0.1 & dogfooding vault)**: In progress — see [docs/ROADMAP.md](./docs/ROADMAP.md).
+- **Phase 2 (Minimal generic template v1.0 & dogfooding vault)**: Completed — see [docs/ROADMAP.md](./docs/ROADMAP.md).
