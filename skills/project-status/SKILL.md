@@ -17,9 +17,24 @@ Try in order and stop at the first that works:
 
 Call the result `<vault>`.
 
-## 2. Pick the question
+## 2. Resolve the vault's names
 
-Read only the YAML frontmatter block (the lines between the first two `---`) of each candidate note. For a change folder in `01-Work/`, read `proposal.md` only. Skip `99-Meta/` and `00-Inbox/` unless asked.
+Read `<vault>/99-Meta/obsidian-agents.json` if it exists. A vault that keeps its notes in its own language names its folders, properties and status words there; resolve them before reading any note. The table in step 3 uses the standard names; in such a vault match the vault's names instead. Each falls back to the standard name when the file is missing, unreadable or lacks the key:
+
+| Standard | The vault's word |
+|---|---|
+| `01-Work/` | `backlog_folder` (for example `01-Backlog/`) |
+| `status`, `updated` | `status_key`, `updated_key` (else `project_fields.updated`), for example `estado`, `actualizado` |
+| Work statuses (`in-progress`, `blocked`, `done`, `discarded`, ...) | every key of `status_map` whose value is that status (for example `en-progreso`, `bloqueado`) |
+| Decision statuses `active`, `superseded` | `statuses.decision`, which lists the vault's words in that order (for example `vigente`, `superado`) |
+| `03-Decisions/` | the folder `99-Meta/Vault Conventions.md` names for decisions, else the numbered folder that holds the vault's decision notes (for example `03-Decisiones/`) |
+| `due`, `area`, `priority`, `related` | the names the vault's work item and decision templates use; the standard name when they have none |
+
+Match status words case-insensitively. When `statuses.decision` does not have exactly two words, ask the user which word means active instead of guessing. In the answer, write each status as the note writes it.
+
+## 3. Pick the question
+
+Read only the YAML frontmatter block (the lines between the first two `---`) of each candidate note. For a change folder in the work folder, read `proposal.md` only. Skip `99-Meta/` and `00-Inbox/` unless asked.
 
 | Question | Scope | Match |
 |---|---|---|
@@ -32,14 +47,14 @@ Read only the YAML frontmatter block (the lines between the first two `---`) of 
 
 Resolve relative dates ("this week", "since Monday") to an absolute `YYYY-MM-DD` using today's date, and state the resolved date in the answer.
 
-## 3. Answer
+## 4. Answer
 
 Reply with a short brief: a one-line headline with the count, then one line per note as `- [[Note Title]] — status, due or updated date, priority if set`. Keep it under 15 lines; if more notes match, show the first ones by priority, then date, and give the remaining count.
 
 - Link notes with `[[wikilinks]]`, never backtick paths.
 - Say what you could not tell from frontmatter, such as why an item is blocked.
 
-## 4. Hand off to `status-reporter`
+## 5. Hand off to `status-reporter`
 
 Use the `status-reporter` subagent instead of answering yourself when the question needs prose: why something is blocked, what a decision says, a narrative summary of an area, or anything that requires reading a note body. Agents without subagent discovery follow [status-reporter](../../agents/status-reporter.md) as written. Pass it the question, `<vault>`, and the matching notes you already found.
 
