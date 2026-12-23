@@ -43,7 +43,7 @@ A vault that writes its properties in another language (for example `tipo`, `est
 | `type_key`, `status_key`, `updated_key`, `created_key` | The vault's names for `type`, `status`, `updated` and `created`. Without `updated_key`, `project_fields.updated` is used. |
 | `work_types` | The vault's type words for work items; they are checked as `work`. |
 | `status_map` | The vault's work statuses mapped to the standard ones (for example `"en-progreso": "in-progress"`). |
-| `statuses` | Allowed statuses for other types, in the vault's own words; they replace the standard list for that type (for example `"decision": ["vigente", "superado"]`). Only this checker reads it; `hub-sync` accepts only work statuses in `status_map`. |
+| `statuses` | Allowed statuses for other types, in the vault's own words; they replace the standard list for that type (for example `"decision": ["vigente", "superado"]`). List them in the standard order of that type's vocabulary, so `session-sync`, `work-flow` and `memory-gardener` can tell which word means `active` and which `superseded`. `hub-sync` does not read it and accepts only work statuses in `status_map`. |
 | `templates_folder` | A template folder to skip besides `99-Meta/Templates/`, so empty placeholders are not reported (for example `"99-Meta/Plantillas"`). Not needed when Obsidian's Templates plugin already names it. |
 
 Findings name the vault's own keys and values. If the file is unreadable or a key has the wrong shape, the checker prints a warning on stderr and falls back to the standard names.

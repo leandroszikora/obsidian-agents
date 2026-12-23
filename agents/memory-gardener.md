@@ -18,7 +18,23 @@ Call the resolved path `<vault>`.
 
 ## Phase 1 — Read-Only Inspection
 
-Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` first so every proposed edit follows the vault's frontmatter and wikilink contract. Locate `skills/maintain-vault/scripts/vault_health.py` from the `obsidian-agents` repository root (the folder containing `.obsidian-agents.local.json` or `skills/maintain-vault/scripts/vault_health.py`, or the repository path recorded in `<vault>/PROJECT.md` when running from inside a vault); if the script cannot be found, stop and report the missing checker path. Run `python3 "<repo>/skills/maintain-vault/scripts/vault_health.py" "<vault>"` (without `--json`) to see current errors and warnings.
+Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` first so every proposed edit follows the vault's frontmatter and wikilink contract.
+
+Then read `<vault>/99-Meta/obsidian-agents.json` if it exists. A vault that keeps its notes in another language declares its own folder, property and status names there. This prompt uses the standard names; in such a vault read and write the vault's names instead, and never add a standard property beside the vault's one (such as `updated` next to `actualizado`). Each falls back to the standard name when the file is missing, unreadable or lacks the key:
+
+| Standard | The vault's word |
+|---|---|
+| `01-Work/`, `01-Work/Archive/` | `backlog_folder` and its `Archive/` subfolder (for example `01-Backlog/Archive/`) |
+| `type`, `status`, `updated` | `type_key`, `status_key`, `updated_key` (else `project_fields.updated`), for example `tipo`, `estado`, `actualizado` |
+| `type: work` | any word in `work_types` (for example `tarea`) |
+| Work statuses (`in-progress`, `blocked`, `done`, ...) | every key of `status_map` whose value is that status (for example `en-progreso`, `hecho`) |
+| Decision statuses `active`, `superseded` | `statuses.decision`, which lists the vault's words in that order (for example `vigente`, `superado`) |
+| `03-Decisions/` | the folder `Vault Conventions.md` names for decisions, else the numbered folder that holds the vault's decision notes (for example `03-Decisiones/`) |
+| `closed`, `superseded_by` | the names the vault's work item and decision templates use; the standard name when they have none |
+
+Match status words case-insensitively. When `statuses.decision` does not have exactly two words, list the decisions under **Needs user decision** instead of guessing which word means superseded.
+
+Locate `skills/maintain-vault/scripts/vault_health.py` from the `obsidian-agents` repository root (the folder containing `.obsidian-agents.local.json` or `skills/maintain-vault/scripts/vault_health.py`, or the repository path recorded in `<vault>/PROJECT.md` when running from inside a vault); if the script cannot be found, stop and report the missing checker path. Run `python3 "<repo>/skills/maintain-vault/scripts/vault_health.py" "<vault>"` (without `--json`) to see current errors and warnings.
 
 Then inspect the three gardening targets without modifying any file:
 
@@ -31,7 +47,7 @@ Then inspect the three gardening targets without modifying any file:
   2. Shorten remaining list items to one line each (`[[wikilink]]`, status, and one short phrase).
   3. Tighten `## Last Session Handoff` bullets while preserving its heading, blockquote line, date, agent, what changed, next step, and blockers.
   4. If still over 150 lines, keep the most recently updated items and note how many older items were omitted.
-  5. Leave `## Project Snapshot` untouched unless the user explicitly asks to change it. Plan to set `updated` to `today`.
+  5. Leave `## Project Snapshot` untouched unless the user explicitly asks to change it. Plan to set the date property (`updated` or the vault's name for it) to `today`.
 
 ### 2. Archive `done` work items older than 30 days
 - Inspect direct children of `<vault>/01-Work/` (skip `01-Work/Archive/`, hidden entries, `.gitkeep`, and symlinks).
@@ -66,8 +82,8 @@ After the user confirms, apply **only** the approved items:
 
 1. Create `01-Work/Archive/` only if at least one approved move targets it.
 2. Move each approved work item (or entire change folder) to `01-Work/Archive/` without overwriting any existing destination. Prefer Obsidian CLI (`obsidian move`) when available; otherwise use plain filesystem moves and apply the approved path-qualified link updates.
-3. Update approved superseded decisions in `03-Decisions/` by adding or quoting `superseded_by: "[[New Decision]]"` and setting `updated` to `today`. Do not rewrite decision bodies.
-4. Apply approved `NOW.md` edits, confirm the file is at most 150 lines, and set `updated` to `today`.
+3. Update approved superseded decisions in `03-Decisions/` by adding or quoting `superseded_by: "[[New Decision]]"` and setting the date property (`updated` or the vault's name for it) to `today`. Do not rewrite decision bodies.
+4. Apply approved `NOW.md` edits, confirm the file is at most 150 lines, and set the date property (`updated` or the vault's name for it) to `today`.
 5. Run `python3 "<repo>/skills/maintain-vault/scripts/vault_health.py" "<vault>" --strict` (using the resolved repository path from Phase 1, without `--json`, unless the user asked to refresh `99-Meta/health.json`).
 6. Report the exact moves and edits completed, the before/after `NOW.md` line count, the `vault_health.py` score, and any items skipped or still awaiting a decision.
 

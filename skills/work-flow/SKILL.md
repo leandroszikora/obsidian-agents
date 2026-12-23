@@ -15,7 +15,24 @@ Try in order and stop at the first that works:
 2. Otherwise, use the current folder if it contains both `NOW.md` and `99-Meta/`.
 3. Otherwise, ask the user for the vault path. Never guess a path or search the disk for one, and never create a vault.
 
-Call the result `<vault>`. Before the first edit, read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md`. The status table there is the vocabulary; if it differs from the one below, the vault's table wins.
+Call the result `<vault>`. Before the first edit, read `<vault>/AGENTS.md`, `<vault>/99-Meta/Vault Conventions.md`, and `<vault>/99-Meta/obsidian-agents.json` if it exists. The status table in Vault Conventions is the vocabulary; if it differs from the one below, the vault's table wins.
+
+### The vault's own words
+
+This skill is written with the standard names. A vault that keeps its notes in another language declares its own names in `99-Meta/obsidian-agents.json`; read and write those instead, everywhere below, and never add a standard property beside the vault's one (such as `updated` next to `actualizado`). Each falls back to the standard name when the file is missing, unreadable or lacks the key:
+
+| Standard | The vault's word |
+|---|---|
+| `01-Work/` (and `01-Work/Archive/`) | `backlog_folder` (for example `01-Backlog/`, `01-Backlog/Archive/`) |
+| `type`, `status`, `updated`, `created` | `type_key`, `status_key`, `updated_key` (else `project_fields.updated`), `created_key` (for example `tipo`, `estado`, `actualizado`) |
+| `type: work` | the first word of `work_types` (for example `tarea`); every word there counts as work when reading |
+| Work statuses (`ready`, `in-progress`, ...) | the key of `status_map` whose value is that status (for example `en-progreso` for `in-progress`); if several keys share a value, the one the vault's status table lists, else the first |
+| Statuses of other types (`active`, `superseded`, ...) | `statuses.<type>`, which lists the vault's words in the standard order given in section 2 (for example `"decision": ["vigente", "superado"]`) |
+| `03-Decisions/`, `02-Knowledge/` | the folders `Vault Conventions.md` names for decisions and knowledge, else the numbered folders that hold those notes (for example `03-Decisiones/`) |
+| `99-Meta/Templates/` and template names | `templates_folder` and the templates in it (for example `99-Meta/Plantillas/Decisión.md`) |
+| Other properties (`closed`, `due`, `area`, `related`, `superseded_by`, ...) | the names the vault's template for that note uses; the standard name when the template has none |
+
+Match status words case-insensitively when reading. When a standard status has no vault word (it is missing from `status_map`, or `statuses.<type>` does not list one word per standard status), ask the user which word to use instead of guessing or writing the English one.
 
 ## 2. The contract every operation keeps
 
@@ -23,7 +40,7 @@ These rules keep `Work.base`, `session-sync`, `project-status` and the `maintain
 
 - **One `type: work` note per unit.** A lightweight item is that note. In a change folder only `proposal.md` has `type: work`; `design.md`, `spec.md` and `tasks.md` stay `type: reference` so `Work.base` lists the change once.
 - **Status vocabulary.** Work: `idea` · `ready` · `in-progress` · `blocked` · `done` · `discarded`. Reference (companion files): `active` · `archived`. Spec: `active` · `draft` · `superseded`. Concept: `active` · `draft` · `deprecated`. Decision: `active` · `superseded`. One kebab-case token, never prose; put nuance on the first line of the body.
-- **Dates.** `created`, `updated`, `closed`, `date` and `due` are full `YYYY-MM-DD`. Set `updated` to today on every note you touch. Set `due` only for a hard external deadline the user names.
+- **Dates.** `created`, `updated`, `closed`, `date` and `due` are full `YYYY-MM-DD`. Set the date property (`updated`, or the vault's own name for it) to today on every note you touch. Set `due` only for a hard external deadline the user names.
 - **`format`.** `note` for a lightweight item, `change-folder` on `proposal.md`.
 - **Links.** Quote every wikilink in YAML (`related: ["[[Other Note]]"]`). In prose use `[[wikilinks]]`, never backtick note paths. Inside a change folder, link companions by folder-qualified path with an alias (`[[03-sync-api/design|design]]`), because every change folder has files named `proposal`, `design`, `spec` and `tasks` and a bare `[[design]]` is ambiguous.
 - **Stable names.** Never rename a note or folder after creating it. The only move is the escalation in step 5, and it retargets every link first.
@@ -145,7 +162,7 @@ Whenever a unit enters or leaves `in-progress` or `blocked`, edit `<vault>/NOW.m
 
 1. **`## Active Work`**: one line per unit whose `status` is `in-progress` or `blocked`, in the form `- [[NN Short Title]] — in-progress: <short phrase>` (for a change folder, `- [[01-Work/NN-short-slug/proposal|Change Title]] — ...`). Add, update or remove only the line for the unit that changed. Remove the `*(No active work items yet)*` placeholder when adding the first line, and restore it when the last line goes.
 2. **`## Active Non-Negotiable Decisions`** (archive only): add each new active decision and remove each one that became superseded. Same placeholder rule, with `*(No active decisions recorded yet)*`.
-3. Frontmatter `updated` to today.
+3. The date property in the frontmatter (`updated`, or the vault's own name for it) to today.
 
 Do not touch the Project Snapshot or the `## Last Session Handoff`; `session-sync` close mode writes the handoff. If `NOW.md` would pass 150 lines, shorten the lines you added and tell the user to run `session-sync` close mode.
 
