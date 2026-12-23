@@ -26,12 +26,12 @@ Call the result `<vault>`. Choose the mode from the user's request: start words 
 
 ## 3. Close mode
 
-Read `<vault>/99-Meta/Vault Conventions.md` first, then edit `<vault>/NOW.md` in place. Change exactly four things and leave every other byte alone, including the Project Snapshot:
+Read `<vault>/99-Meta/Vault Conventions.md` first, and `<vault>/99-Meta/obsidian-agents.json` if it exists, then edit `<vault>/NOW.md` in place. Change exactly four things and leave every other byte alone, including the Project Snapshot:
 
 1. **Handoff**: overwrite the body of `## Last Session Handoff`, keeping its heading and blockquote line. Use the layout in [handoff-format.md](./handoff-format.md). Replace the previous handoff; never append history.
 2. **Active Work**: rebuild `## Active Work` from the notes in `01-Work/` whose frontmatter `status` is `in-progress` or `blocked`. For a change folder, read `proposal.md`. One line each: a `[[wikilink]]`, the status, and one short phrase. If none, write `- *(No active work items yet)*`.
 3. **Active decisions**: rebuild `## Active Non-Negotiable Decisions` from the notes in `03-Decisions/` whose `status` is `active`, same line format. Superseded decisions never appear. If none, write `- *(No active decisions recorded yet)*`.
-4. **Date**: set frontmatter `updated` to today's date in `YYYY-MM-DD`.
+4. **Date**: set the vault's date property to today's date in `YYYY-MM-DD`. Its name is `updated_key` in `99-Meta/obsidian-agents.json`, else `project_fields.updated` there, else `updated` (the same order the `maintain-vault` checker uses). A Spanish vault, for example, may name it `actualizado`. Replace that property's value in place; never add a second date property beside it, such as an English `updated` next to `actualizado`. If the file is missing, unreadable or names no date key, use `updated`.
 
 Then enforce the budget:
 
