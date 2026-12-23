@@ -46,6 +46,7 @@ area: <project-specific-slug>  # e.g., core, ui, infra, docs
 priority: high | medium | low  # work items
 effort: s | m | l              # work items
 format: note | change-folder   # work items (default: note)
+escalate_on_start: true | false  # work items: escalate to a change folder when work starts (default: false)
 nature: living | snapshot      # optional: living notes vs immutable snapshots
 related: ["[[Other Note]]"]    # ALWAYS quote wikilinks in YAML
 superseded_by: "[[New Decision]]"  # required when status: superseded
@@ -66,7 +67,7 @@ superseded_by: "[[New Decision]]"  # required when status: superseded
 1. **`status` must be a single kebab-case token with no spaces.** Put nuance on the first line of the note body, never inside `status`.
 2. **Dates must be full ISO `YYYY-MM-DD`.** Partial dates like `2026-12` are treated as text by Obsidian Bases and break sorting/date math.
 3. **YAML wikilinks must be quoted** (`"[[Note Name]]"`). Unquoted `[[Note Name]]` parses as nested YAML arrays and breaks backlinks.
-4. **In prose, link notes with `[[wikilinks]]`**, not backtick file paths. Reserve backticks for code files, CLI commands, and property names.
+4. **In prose, link notes with `[[wikilinks]]`**, not backtick file paths. Reserve backticks for code files, CLI commands, and property names. A `[[wikilink]]` inside backticks shows as code, not as a link.
 
 ---
 
@@ -80,6 +81,8 @@ There is **one** work tracker: `01-Work/`.
   - `design.md` (technical approach and trade-offs)
   - `spec.md` (behavioral delta: `ADDED / MODIFIED / REMOVED`)
   - `tasks.md` (step-by-step verification checklist)
+- **Milestone status lives in one place**: the milestone's work note in `01-Work/`. `PROJECT.md` lists milestones as `[[wikilinks]]` to those notes, never as checkboxes, and `NOW.md` names the current one by link, so no summary can drift from the note.
+- **Planned multi-session work**: set `escalate_on_start: true` on the note when it is created. `work-flow` escalates it to a change folder when it starts, with no forced reason line.
 - **Archive / Close**: When a change folder completes, fold any lasting behavioral changes into `02-Knowledge/` (`type: spec` or `concept`), record any architectural *why* in `03-Decisions/`, and set `status: done` + `closed: YYYY-MM-DD` on `proposal.md`. Completed (`status: done`) work items older than 30 days can be moved into `01-Work/Archive/` by the `memory-gardener` subagent (which lists every move and asks first).
 
 ---
@@ -88,7 +91,8 @@ There is **one** work tracker: `01-Work/`.
 
 - `NOW.md` is the **only** file an agent must read at session start.
 - Keep it **under ~150 lines**.
-- Overwrite `## Last Session Handoff` in place at the end of every session.
+- Overwrite `## Last Session Handoff` in place at the end of every session. Carry forward every question the previous handoff left open unless the session answered it; name the agent as `Claude Code`, `Antigravity`, `Codex` or `Human`.
+- At session start, compare the handoff date with the code repository's history: commits or merged pull requests since that date mean the handoff may be stale.
 - Only list **active** (`status: active`) non-negotiable decisions—remove superseded decisions immediately so agents never follow stale rules.
 
 ---

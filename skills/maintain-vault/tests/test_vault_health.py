@@ -17,7 +17,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "scripts", "vault_health.py")
 FIXTURE = os.path.join(HERE, "fixture-vault")
-TEMPLATE = os.path.join(HERE, "..", "..", "..", "templates", "vault-v0.1")
+TEMPLATE = os.path.join(HERE, "..", "..", "..", "templates", "vault-v1.0")
 TODAY = "2026-12-20"
 
 # The only findings the fixture may produce: (check, path, count).
@@ -29,7 +29,7 @@ EXPECTED = {
     ("unquoted-wikilink", "01-Work/06 Unquoted.md"): 1,
     ("superseded-without-link", "03-Decisions/2026-01-05 Old Choice.md"): 1,
     ("now-too-long", "NOW.md"): 1,
-    ("backtick-path", "02-Knowledge/Backticks.md"): 1,
+    ("backtick-path", "02-Knowledge/Backticks.md"): 2,
     ("orphan", "02-Knowledge/Orphan Note.md"): 1,
     ("stale-living", "02-Knowledge/Old Concept.md"): 1,
     ("inbox-aging", "00-Inbox/Old idea.md"): 1,
@@ -66,7 +66,7 @@ class VaultHealthTest(unittest.TestCase):
 
     def test_score_counts_errors_warnings_and_notes(self):
         _, report = self.report()
-        self.assertEqual(report["score"], {"errors": 9, "warnings": 4, "notes_checked": 21})
+        self.assertEqual(report["score"], {"errors": 9, "warnings": 5, "notes_checked": 21})
         self.assertEqual(report["by_check"]["broken-link"], 2)
 
     def test_secret_value_is_never_printed(self):
@@ -107,7 +107,7 @@ class VaultHealthTest(unittest.TestCase):
             content = fh.read()
         self.assertIn("<!-- generated-by: vault-health -->", content)
         self.assertIn("| Errors | 9 |", content)
-        self.assertIn("| Warnings | 4 |", content)
+        self.assertIn("| Warnings | 5 |", content)
         self.assertIn("| Notes checked | 21 |", content)
         self.assertIn("## Errors", content)
         self.assertIn("## Warnings", content)
@@ -123,7 +123,7 @@ class VaultHealthTest(unittest.TestCase):
         second = run(self.vault, "--note")
         self.assertEqual(second.returncode, 0)
         _, report = self.report()
-        self.assertEqual(report["score"], {"errors": 9, "warnings": 4, "notes_checked": 21})
+        self.assertEqual(report["score"], {"errors": 9, "warnings": 5, "notes_checked": 21})
         found = {}
         for f in report["findings"]:
             key = (f["check"], f["path"])

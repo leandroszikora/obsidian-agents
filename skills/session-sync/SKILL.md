@@ -1,6 +1,6 @@
 ---
 name: session-sync
-description: Loads and saves session context for an obsidian-agents vault. Start mode reads only NOW.md for a cold start; close mode overwrites the session handoff, refreshes the active work and active decision lists, keeps NOW.md within its 150-line budget, and re-runs the vault health checker to refresh 99-Meta/Health.md when available. Use when the user says "start a session", "load context", "cold start", "wrap up", "write the handoff", "end session", or "sync the vault".
+description: Loads and saves session context for an obsidian-agents vault. Start mode reads NOW.md for a cold start and checks the code repository's history for changes since the handoff; close mode overwrites the session handoff, refreshes the active work and active decision lists, keeps NOW.md within its 150-line budget, and re-runs the vault health checker to refresh 99-Meta/Health.md when available. Use when the user says "start a session", "load context", "cold start", "wrap up", "write the handoff", "end session", or "sync the vault".
 ---
 
 # Session Sync
@@ -19,10 +19,17 @@ Call the result `<vault>`. Choose the mode from the user's request: start words 
 
 ## 2. Start mode
 
-1. Read `<vault>/NOW.md` and nothing else.
+1. Read `<vault>/NOW.md`. The only other reads are the drift check in step 3 (`PROJECT.md`'s repository path and the repository's git history).
 2. Count its lines. If it has more than 150, tell the user it is over budget and name the sections to shorten; do not fix it unless asked, since close mode does that.
-3. Summarize in a few lines: purpose, current milestone, active work, active decisions, and the last handoff's next step and blockers.
-4. Lazy-load: open a note from `01-Work/`, `02-Knowledge/` or `03-Decisions/` only when the task needs it. Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` only just before creating or editing a note.
+3. Check for drift. Read the handoff's `Date`, then find the code repository: the repository holding the working folder, else the path in `PROJECT.md`'s "Local Code Repository" section, else skip this check. Count what landed on its default branch since that date:
+
+   ```bash
+   git -C "<repo>" log "<default branch>" --since="<handoff date> 00:00" --first-parent --oneline
+   ```
+
+   Find `<default branch>` with `git -C "<repo>" symbolic-ref --short refs/remotes/origin/HEAD`, falling back to `main`, then `master`; a checkout on a feature branch must not count its own commits. `--first-parent` lists merge commits and squash-merged pull requests alike. If the list is not empty, tell the user: "N changes landed since the handoff of <date>; it may be stale", with up to five subjects. Never edit `NOW.md` in start mode, and run no git command beyond the default-branch lookup and this log.
+4. Summarize in a few lines: purpose, current milestone, active work, active decisions, and the last handoff's next step and blockers.
+5. Lazy-load: open a note from `01-Work/`, `02-Knowledge/` or `03-Decisions/` only when the task needs it. Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` only just before creating or editing a note.
 
 ## 3. Close mode
 
@@ -42,7 +49,7 @@ Match status words case-insensitively. When `statuses.decision` does not have ex
 
 Then edit `<vault>/NOW.md` in place. Change exactly four things and leave every other byte alone, including the Project Snapshot:
 
-1. **Handoff**: overwrite the body of `## Last Session Handoff`, keeping its heading and blockquote line. Use the layout in [handoff-format.md](./handoff-format.md). Replace the previous handoff; never append history.
+1. **Handoff**: read the previous handoff first, then overwrite the body of `## Last Session Handoff`, keeping its heading and blockquote line. Use the layout in [handoff-format.md](./handoff-format.md). Replace the previous handoff, but carry forward each question it left under Blockers / Open questions unless this session answered it; never append history.
 2. **Active Work**: rebuild `## Active Work` from the work notes in the work folder whose status property holds an in-progress or blocked word. For a change folder, read `proposal.md`. One line each: a `[[wikilink]]`, the status as the note writes it, and one short phrase. If none, write `- *(No active work items yet)*`.
 3. **Active decisions**: rebuild `## Active Non-Negotiable Decisions` from the notes in the decisions folder whose status property holds the active word, same line format. Superseded decisions, and decisions whose status is neither word, never appear. If none, write `- *(No active decisions recorded yet)*`.
 4. **Date**: set the date property to today's date in `YYYY-MM-DD`. The table above takes its name in the same order the `maintain-vault` checker uses. Replace that property's value in place; never add a second date property beside it, such as an English `updated` next to `actualizado`.
@@ -65,5 +72,5 @@ Finish by reporting what the handoff says, the final `NOW.md` line count, and th
 ## Rules
 
 - Read only frontmatter of work and decision notes when refreshing lists; do not read their bodies.
-- Keep wikilinks in prose form (`[[Note]]`), not backtick paths.
+- Keep wikilinks in prose form (`[[Note]]`), not backtick paths, and never put a `[[wikilink]]` inside backticks: Obsidian shows it as code.
 - Do not rely on `.base` files; they are for human dashboards.

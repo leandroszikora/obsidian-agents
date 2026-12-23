@@ -7,7 +7,6 @@ related: ["[[proposal]]"]
 
 # Tasks: {{Change Title}}
 
-- [ ] Step 1
-- [ ] Step 2
+<!-- work-flow: list the ordered implementation steps here as `- [ ]` checkboxes. -->
 - [ ] Verify against [[spec]]
 - [ ] Complete archive checklist in [[proposal]]

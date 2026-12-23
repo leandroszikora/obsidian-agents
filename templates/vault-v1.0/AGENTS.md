@@ -8,6 +8,10 @@ This file is the single source of truth for any AI agent (**Antigravity**, **Cla
 2. Do **not** scan the entire vault upfront. Lazy-load notes from `01-Work/`, `02-Knowledge/`, and `03-Decisions/` only when needed for the current task.
 3. Read `99-Meta/Vault Conventions.md` before creating or modifying notes so you follow the YAML frontmatter and wikilink contract.
 
+## Skills
+
+This vault holds no skills of its own. The workflows (`session-sync`, `work-flow`, `project-status`, `maintain-vault`, `init-vault`) live in the `obsidian-agents` repository under `skills/`, and an agent finds them only when it runs from that repository or has them installed. If your agent lists no such skills, ask the user where their `obsidian-agents` copy is, or follow the steps of this guide by hand with plain file edits.
+
 ## Folder Map
 
 - `00-Inbox/` — Quick human capture only (never put agent session handoffs here).

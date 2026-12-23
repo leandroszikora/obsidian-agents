@@ -1,6 +1,6 @@
 ---
 name: init-vault
-description: Creates a new obsidian-agents project vault in two stages. First it interviews the user to capture, challenge and confirm the project's purpose, concrete objectives, non-goals, phase and next step, and writes nothing until the user confirms. Then it copies templates/vault-v0.1 into a confirmed empty or new folder, fills PROJECT.md (including the Hub fields name, status, phase, next, updated and repo) and NOW.md, seeds 02-Knowledge only with the domain concepts that came up in the interview, offers to write the repository's .obsidian-agents.local.json binding when run from a code repo, and runs the vault health checker if present. Refuses to write into a folder that already has contents. Use when the user says "create a vault", "init a vault", "bootstrap a project vault", "set up obsidian-agents for this project", "scaffold a new project in Obsidian", or "start a new project vault".
+description: Creates a new obsidian-agents project vault in two stages. First it interviews the user to capture, challenge and confirm the project's purpose, concrete objectives, non-goals, phase and next step, and writes nothing until the user confirms. Then it copies templates/vault-v1.0 into a confirmed empty or new folder, fills PROJECT.md (including the Hub fields name, status, phase, next, updated and repo) and NOW.md, seeds 02-Knowledge only with the domain concepts that came up in the interview, offers to write the repository's .obsidian-agents.local.json binding when run from a code repo, and runs the vault health checker if present. Refuses to write into a folder that already has contents. Use when the user says "create a vault", "init a vault", "bootstrap a project vault", "set up obsidian-agents for this project", "scaffold a new project in Obsidian", or "start a new project vault".
 ---
 
 # Init Vault
@@ -9,7 +9,7 @@ Turns a project idea into a lean, working vault. Stage 1 is a conversation and w
 
 ## 0. Find the template
 
-The template is `templates/vault-v0.1/` in the `obsidian-agents` repository (from this skill's folder: `../../templates/vault-v0.1/`). It is valid only if it contains `PROJECT.md`, `NOW.md` and `99-Meta/Vault Conventions.md`. If it is not there, ask the user where their copy of `obsidian-agents` is. Never rebuild the template from memory.
+The template is `templates/vault-v1.0/` in the `obsidian-agents` repository (from this skill's folder: `../../templates/vault-v1.0/`). It is valid only if it contains `PROJECT.md`, `NOW.md` and `99-Meta/Vault Conventions.md`. If it is not there, ask the user where their copy of `obsidian-agents` is. Never rebuild the template from memory.
 
 Call it `<template>`. Read `<template>/AGENTS.md` and `<template>/99-Meta/Vault Conventions.md` before Stage 2; they define the frontmatter and wikilink contract the new notes must follow.
 
@@ -45,7 +45,7 @@ Resolve `<vault>` to an absolute path (expand `~`), then check it on disk:
 
 ### 2. Copy the template
 
-Copy every file and folder of `<template>` into `<vault>`, keeping the tree as it is, including the `.gitkeep` files that keep empty folders in git and `99-Meta/Templates/` with its placeholders untouched. Do not copy `.obsidian/` or any other folder that is not in the template. Do not add folders, notes or sections the template does not have, except the concept notes and the PROJECT.md concepts list below.
+Copy every file and folder of `<template>` into `<vault>`, keeping the tree as it is, including the `.gitkeep` files that keep empty folders in git and `99-Meta/Templates/` with its placeholders and comments untouched. Do not copy `.obsidian/` or any other folder that is not in the template. Do not add folders, notes or sections the template does not have, except the concept notes and the PROJECT.md concepts list below.
 
 Use today's date as `YYYY-MM-DD` in every step below.
 
@@ -53,10 +53,10 @@ Use today's date as `YYYY-MM-DD` in every step below.
 
 Edit `<vault>/PROJECT.md`:
 
-- Frontmatter: `name: "<Name>"`, `status: active`, `phase: "<phase>"`, `next: "<next step>"`, `created` and `updated` set to today, `repo: "<slug or URL>"` or `repo: ""` when there is none. Keep `type: project`. Quote the `name`, `phase`, `next` and `repo` values.
-- Heading: `# <Name>`.
+- Frontmatter: `name: "<Name>"`, `status: active`, `phase: "<phase>"` (as the user wrote it, same capitalization), `next: "<next step>"`, `created` and `updated` set to today, `repo: "<slug or URL>"` or `repo: ""` when there is none. Keep `type: project`. Quote the `name`, `phase`, `next` and `repo` values.
+- Heading: `# <Name>`. Write the name exactly as the user gave it everywhere, including the binding's `projectName`; never lower-case or slugify it.
 - `## Purpose`: the confirmed purpose. Remove the HTML comment.
-- `## Objectives`: one `- [ ]` line per confirmed objective, replacing the three placeholders.
+- `## Objectives`: one plain `- ` bullet per confirmed objective, in place of the comment. Never a checkbox: progress lives on milestone work items, which `work-flow` links under `## Milestones`. Leave the `## Milestones` comment as it is.
 - `## Non-Goals / Out of Scope`: the confirmed non-goals; remove the whole section when there are none.
 - `## Domain Concepts`: add this section after Non-Goals only when Stage 1 kept at least one concept: one line per concept, `- [[<Concept Name>]] — <one-line definition>`. These links are what keep the concept notes from being orphans.
 - `## Local Code Repository (Optional)`: if the user wants the vault to point back to a local code checkout, write its path in place of `{{local-repo-path-if-applicable}}` and keep the note line. Otherwise remove the whole section. The vault is private; this path never goes into a public repository.
@@ -66,9 +66,9 @@ Edit `<vault>/PROJECT.md`:
 Edit `<vault>/NOW.md`:
 
 - Frontmatter `updated`: today.
-- `## Project Snapshot`: replace `{{Project Name}}` with the name, the Purpose comment with a 1–2 line summary, and the Current Milestone comment with the phase.
+- `## Project Snapshot`: replace `{{Project Name}}` with the name, the Purpose comment with a 1–2 line summary, and the Current Milestone comment with the phase (no work item exists yet, so no link).
 - `## Active Work` and `## Active Non-Negotiable Decisions`: leave the "no items yet" lines as they are. Stage 1 creates no work items or decisions.
-- `## Last Session Handoff`: keep the heading and the blockquote, and write `Date` today, `Agent` your agent name, `What changed` "Created the vault with init-vault" plus the number of concept notes, `Next step` the confirmed next step, and `Blockers / Open questions` anything Stage 1 left open, or `None`.
+- `## Last Session Handoff`: keep the heading and the blockquote, and write `Date` today, `Agent` your agent name (`Claude Code`, `Antigravity`, `Codex` or `Human`), `What changed` "Created the vault with init-vault" plus the number of concept notes, `Next step` the confirmed next step, and `Blockers / Open questions` anything Stage 1 left open, or `None`.
 
 Keep NOW.md under 150 lines.
 
@@ -77,7 +77,7 @@ Keep NOW.md under 150 lines.
 For each kept concept, write `<vault>/02-Knowledge/<Concept Name>.md` from `<template>/99-Meta/Templates/Concept.md`:
 
 - Frontmatter as in the template, `created` and `updated` today, `related: []` or quoted wikilinks to other seeded concepts (`related: ["[[Other Concept]]"]`).
-- `# <Concept Name>`, then Definition, Rules & Boundaries and Examples filled with what the user said. Remove HTML comments. Leave out a bullet the interview gave no content for instead of writing a placeholder; keep at least the Definition.
+- `# <Concept Name>`, then Definition, Rules & Boundaries and Examples filled with what the user said. Remove HTML comments. Leave out a bullet the interview gave no content for instead of writing a placeholder, and leave out the whole Rules & Boundaries section when it has no bullets; keep at least the Definition.
 
 The file name is the concept's title as the user says it (it is also the wikilink text). Use no characters that are invalid in file names (`/ \ : * ? " < > |`). Write no other notes: no example work items, decisions, specs or inbox notes.
 

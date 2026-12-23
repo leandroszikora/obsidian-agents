@@ -17,9 +17,11 @@ repo: ""
 
 ## Objectives
 
-- [ ] Objective 1
-- [ ] Objective 2
-- [ ] Objective 3
+<!-- init-vault: one plain bullet per confirmed objective. Do not tick them; progress lives on the milestone work items below. -->
+
+## Milestones
+
+<!-- work-flow: one `- [[Work Item Title]]` link per milestone work item. Its status lives on the work note in 01-Work/, never here. -->
 
 ## Non-Goals / Out of Scope
 
