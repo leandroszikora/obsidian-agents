@@ -38,7 +38,7 @@ If you are an individual building your own projects, ideas, or business using yo
 
 - [`add-section`](./skills/add-section/SKILL.md) — Interviews you about a new vault section's purpose, then creates its numbered folder, registers its type and status vocabulary, adds a template and optional Base, and refuses a reused folder number or type name.
 - [`init-vault`](./skills/init-vault/SKILL.md) — Interviews you to confirm the project's purpose, objectives and domain concepts, then creates a lean vault from `templates/vault-v1.0/` in an empty or new folder, offers the repository binding, and runs the health checker.
-- [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads only `NOW.md` for a cold start; close mode overwrites the session handoff, refreshes the active work and decision lists, keeps `NOW.md` within 150 lines, and refreshes `99-Meta/Health.md` when the checker is available.
+- [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads `NOW.md` for a cold start and flags code changes landed since the handoff date; close mode overwrites the session handoff, refreshes the active work and decision lists, keeps `NOW.md` within 150 lines, and refreshes `99-Meta/Health.md` when the checker is available.
 - [`project-status`](./skills/project-status/SKILL.md) — Answers scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 - [`work-flow`](./skills/work-flow/SKILL.md) — Creates one-file work items, escalates complex ones into change folders (`proposal.md`, `design.md`, `spec.md`, `tasks.md`) that go propose → apply → verify → archive, folds the spec delta into `02-Knowledge/` and decisions into `03-Decisions/` at archive, and keeps `NOW.md` Active Work current.
 - [`maintain-vault`](./skills/maintain-vault/SKILL.md) — Audits the vault with a Python checker ([`vault_health.py`](./skills/maintain-vault/scripts/vault_health.py), 12 checks, optional `99-Meta/health.json` and generated `99-Meta/Health.md`), reports findings first, and fixes only after you say yes. An optional [pre-commit hook](./skills/maintain-vault/pre-commit-hook.md) refreshes `99-Meta/Health.md` and blocks commits that add errors.
@@ -60,4 +60,7 @@ If you are an individual building your own projects, ideas, or business using yo
 ## Current Status
 
 - **Phase 1 (Public repository setup and purpose)**: Completed.
-- **Phase 2 (Minimal generic template v1.0 & dogfooding vault)**: Completed — see [docs/ROADMAP.md](./docs/ROADMAP.md).
+- **Phase 2 (Minimal generic template v1.0 & dogfooding vault)**: Completed.
+- **Phase 3 (Core multi-agent skills)**: Completed.
+- **Phase 4 (Vault hygiene and maintenance subagents)**: Completed.
+- **Phase 5 (End-to-end validation and community release)**: In progress — see [docs/ROADMAP.md](./docs/ROADMAP.md).

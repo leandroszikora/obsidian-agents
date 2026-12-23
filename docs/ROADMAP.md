@@ -21,7 +21,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 ## Phase 2 — Minimal Generic Template (v1.0) & Dogfooding Vault *(Completed)*
 
-**Goal**: Ship a lean vault template (v0.1, hardened to v1.0 from real friction) grounded in 5 core architecture decisions, immediately validate it by dogfooding `obsidian-agents` across Antigravity + Claude, and harden to v1.0 from real friction.
+**Goal**: Ship a lean vault template grounded in 5 core architecture decisions, validate it by dogfooding `obsidian-agents` across Antigravity + Claude, and harden it from v0.1 to v1.0 from real friction.
 
 ### Architecture Decisions Locked In
 1. **Single canonical work unit (`01-Work/`)**: lightweight 1-file work item by default; escalates into an OpenSpec-inspired change folder (`proposal.md`, `design.md`, `spec.md`, `tasks.md`) only when complex. Queried together by `Work.base`.
@@ -55,7 +55,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 ---
 
-## Phase 4 — Vault Hygiene & Maintenance Subagents
+## Phase 4 — Vault Hygiene & Maintenance Subagents *(Completed)*
 
 **Goal**: Automate ongoing vault care so it stays clean and reliable under heavy multi-agent usage.
 
@@ -66,7 +66,7 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 ---
 
-## Phase 5 — End-to-End Validation & Community Release
+## Phase 5 — End-to-End Validation & Community Release *(Current)*
 
 **Goal**: Validate the complete workflow on real projects and make it easy for the community to adopt.
 

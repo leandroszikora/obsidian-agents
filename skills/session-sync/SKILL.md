@@ -1,6 +1,6 @@
 ---
 name: session-sync
-description: Loads and saves session context for an obsidian-agents vault. Start mode reads only NOW.md for a cold start; close mode overwrites the session handoff, refreshes the active work and active decision lists, keeps NOW.md within its 150-line budget, and re-runs the vault health checker to refresh 99-Meta/Health.md when available. Use when the user says "start a session", "load context", "cold start", "wrap up", "write the handoff", "end session", or "sync the vault".
+description: Loads and saves session context for an obsidian-agents vault. Start mode reads NOW.md for a cold start and checks the code repository's history for changes since the handoff; close mode overwrites the session handoff, refreshes the active work and active decision lists, keeps NOW.md within its 150-line budget, and re-runs the vault health checker to refresh 99-Meta/Health.md when available. Use when the user says "start a session", "load context", "cold start", "wrap up", "write the handoff", "end session", or "sync the vault".
 ---
 
 # Session Sync
@@ -19,15 +19,15 @@ Call the result `<vault>`. Choose the mode from the user's request: start words 
 
 ## 2. Start mode
 
-1. Read `<vault>/NOW.md` and nothing else.
+1. Read `<vault>/NOW.md`. The only other reads are the drift check in step 3 (`PROJECT.md`'s repository path and the repository's git history).
 2. Count its lines. If it has more than 150, tell the user it is over budget and name the sections to shorten; do not fix it unless asked, since close mode does that.
 3. Check for drift. Read the handoff's `Date`, then find the code repository: the repository holding the working folder, else the path in `PROJECT.md`'s "Local Code Repository" section, else skip this check. Count what landed on its default branch since that date:
 
    ```bash
-   git -C "<repo>" log --since="<handoff date>" --first-parent --oneline
+   git -C "<repo>" log "<default branch>" --since="<handoff date> 00:00" --first-parent --oneline
    ```
 
-   `--first-parent` lists merge commits and squash-merged pull requests alike. If the list is not empty, tell the user: "N changes landed since the handoff of <date>; it may be stale", with up to five subjects. Never edit `NOW.md` in start mode, and never run another git command.
+   Find `<default branch>` with `git -C "<repo>" symbolic-ref --short refs/remotes/origin/HEAD`, falling back to `main`, then `master`; a checkout on a feature branch must not count its own commits. `--first-parent` lists merge commits and squash-merged pull requests alike. If the list is not empty, tell the user: "N changes landed since the handoff of <date>; it may be stale", with up to five subjects. Never edit `NOW.md` in start mode, and run no git command beyond the default-branch lookup and this log.
 4. Summarize in a few lines: purpose, current milestone, active work, active decisions, and the last handoff's next step and blockers.
 5. Lazy-load: open a note from `01-Work/`, `02-Knowledge/` or `03-Decisions/` only when the task needs it. Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` only just before creating or editing a note.
 
