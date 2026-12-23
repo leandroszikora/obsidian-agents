@@ -1,0 +1,9 @@
+{
+  "name": "obsidian-agents",
+  "version": "1.0.0",
+  "description": "Obsidian as a local-first backend and project manager for people building projects with their own AI agents: vault scaffolding, session handoff, work flow, health checks and status.",
+  "author": { "name": "Leandro Szikora" },
+  "homepage": "https://github.com/leandroszikora/obsidian-agents",
+  "repository": "https://github.com/leandroszikora/obsidian-agents",
+  "keywords": ["obsidian", "vault", "project-management", "agents"]
+}

@@ -72,4 +72,4 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 - [ ] Run end-to-end multi-agent workflows across multiple real solo projects.
 - [ ] Polish documentation, examples, and quick-start guides for the community.
-- [ ] Package as an easy-to-install plugin/bundle for local environments.
+- [x] Package as an easy-to-install plugin/bundle for local environments (Claude Code and Antigravity agent plugins over the root `skills/` and `agents/`; an Obsidian community plugin is a separate follow-up).

@@ -1,0 +1,14 @@
+{
+  "name": "obsidian-agents",
+  "description": "Agent plugins that turn an Obsidian vault into a project backend for AI agents.",
+  "owner": {
+    "name": "Leandro Szikora"
+  },
+  "plugins": [
+    {
+      "name": "obsidian-agents",
+      "source": "./",
+      "description": "Skills and subagents that turn an Obsidian vault into a project backend for AI agents."
+    }
+  ]
+}

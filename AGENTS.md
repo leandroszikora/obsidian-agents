@@ -69,6 +69,8 @@ obsidian-agents/
 │   └── vault-hygiene.md             # Read-only audit: runs vault_health.py, returns a ranked report
 ├── templates/
 │   └── vault-v1.0/                  # Minimal generic vault template (v1.0)
+├── .claude-plugin/                  # Claude Code plugin.json and marketplace.json (root is the plugin)
+├── .antigravity-plugin/             # Antigravity plugin.json (same root skills/ and agents/)
 ├── .agents/
 │   └── skills -> ../skills          # Discovery for Antigravity
 └── .claude/
@@ -104,7 +106,7 @@ Every subagent lives in `agents/<name>.md` and uses the Claude Code subagent for
 ---
 name: vault-hygiene            # lowercase-hyphenated, matches the file name
 description: Audits an Obsidian vault for ... Use when ...
-tools: Read, Grep, Glob        # optional; omit to inherit all tools
+tools: [Read, Grep, Glob]      # optional YAML list (Antigravity rejects a comma string); omit to inherit all tools
 ---
 
 System prompt for the subagent: role, scope, step-by-step procedure, and output format.
