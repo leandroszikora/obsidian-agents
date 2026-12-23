@@ -37,6 +37,7 @@ If you are an individual building your own projects, ideas, or business using yo
 ## Skills
 
 - [`add-section`](./skills/add-section/SKILL.md) — Interviews you about a new vault section's purpose, then creates its numbered folder, registers its type and status vocabulary, adds a template and optional Base, and refuses a reused folder number or type name.
+- [`init-vault`](./skills/init-vault/SKILL.md) — Interviews you to confirm the project's purpose, objectives and domain concepts, then creates a lean vault from `templates/vault-v0.1/` in an empty or new folder, offers the repository binding, and runs the health checker.
 - [`session-sync`](./skills/session-sync/SKILL.md) — Start mode reads only `NOW.md` for a cold start; close mode overwrites the session handoff, refreshes the active work and decision lists, keeps `NOW.md` within 150 lines, and refreshes `99-Meta/Health.md` when the checker is available.
 - [`project-status`](./skills/project-status/SKILL.md) — Answers scoped status questions (blocked, in progress, due soon, changed since a date, decisions about an area) from note frontmatter only.
 - [`maintain-vault`](./skills/maintain-vault/SKILL.md) — Audits the vault with a Python checker ([`vault_health.py`](./skills/maintain-vault/scripts/vault_health.py), 12 checks, optional `99-Meta/health.json` and generated `99-Meta/Health.md`), reports findings first, and fixes only after you say yes. An optional [pre-commit hook](./skills/maintain-vault/pre-commit-hook.md) refreshes `99-Meta/Health.md` and blocks commits that add errors.

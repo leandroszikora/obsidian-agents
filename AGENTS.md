@@ -49,6 +49,7 @@ obsidian-agents/
 │   │   ├── Projects.base            # Example Hub dashboard across project snapshots
 │   │   ├── scripts/hub_sync.py      # Read-only sync & layout/binding checker (Python 3 stdlib)
 │   │   └── tests/                   # Unit tests with English/Spanish fixture vaults and layout checks
+│   ├── init-vault/                  # Two-stage scaffolder: discovery interview, then lean vault from the template (SKILL.md, discovery-guide.md)
 │   ├── maintain-vault/              # Vault health audit: report first, fix only after a yes
 │   │   ├── SKILL.md
 │   │   ├── pre-commit-hook.md       # Optional git hook for vaults kept in git
