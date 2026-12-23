@@ -26,12 +26,26 @@ Call the result `<vault>`. Choose the mode from the user's request: start words 
 
 ## 3. Close mode
 
-Read `<vault>/99-Meta/Vault Conventions.md` first, and `<vault>/99-Meta/obsidian-agents.json` if it exists, then edit `<vault>/NOW.md` in place. Change exactly four things and leave every other byte alone, including the Project Snapshot:
+Read `<vault>/99-Meta/Vault Conventions.md` first, and `<vault>/99-Meta/obsidian-agents.json` if it exists. A vault that keeps its notes in its own language names its folders, properties and status words in that file; resolve them before reading any note. Each falls back to the standard name when the file is missing, unreadable or lacks the key:
+
+| What | Standard | From the mapping |
+|---|---|---|
+| Work folder | `01-Work/` | `backlog_folder` (for example `01-Backlog`) |
+| Type property and work type | `type`, `work` | `type_key`; `work_types` lists the vault's words for a work item (for example `tarea`) |
+| Status property | `status` | `status_key` (for example `estado`) |
+| Work statuses | `in-progress`, `blocked` | every key of `status_map` whose value is `in-progress` or `blocked` (for example `en-progreso`, `bloqueado`) |
+| Decision statuses | `active`, `superseded` | `statuses.decision`, which lists the vault's words in that order (for example `vigente`, `superado`) |
+| Decisions folder | `03-Decisions/` | the folder `Vault Conventions.md` names for decisions, else the numbered folder that holds the vault's decision notes (for example `03-Decisiones/`) |
+| Date property | `updated` | `updated_key`, else `project_fields.updated` (for example `actualizado`) |
+
+Match status words case-insensitively. When `statuses.decision` does not have exactly two words, ask the user which word means active instead of guessing.
+
+Then edit `<vault>/NOW.md` in place. Change exactly four things and leave every other byte alone, including the Project Snapshot:
 
 1. **Handoff**: overwrite the body of `## Last Session Handoff`, keeping its heading and blockquote line. Use the layout in [handoff-format.md](./handoff-format.md). Replace the previous handoff; never append history.
-2. **Active Work**: rebuild `## Active Work` from the notes in `01-Work/` whose frontmatter `status` is `in-progress` or `blocked`. For a change folder, read `proposal.md`. One line each: a `[[wikilink]]`, the status, and one short phrase. If none, write `- *(No active work items yet)*`.
-3. **Active decisions**: rebuild `## Active Non-Negotiable Decisions` from the notes in `03-Decisions/` whose `status` is `active`, same line format. Superseded decisions never appear. If none, write `- *(No active decisions recorded yet)*`.
-4. **Date**: set the vault's date property to today's date in `YYYY-MM-DD`. Its name is `updated_key` in `99-Meta/obsidian-agents.json`, else `project_fields.updated` there, else `updated` (the same order the `maintain-vault` checker uses). A Spanish vault, for example, may name it `actualizado`. Replace that property's value in place; never add a second date property beside it, such as an English `updated` next to `actualizado`. If the file is missing, unreadable or names no date key, use `updated`.
+2. **Active Work**: rebuild `## Active Work` from the work notes in the work folder whose status property holds an in-progress or blocked word. For a change folder, read `proposal.md`. One line each: a `[[wikilink]]`, the status as the note writes it, and one short phrase. If none, write `- *(No active work items yet)*`.
+3. **Active decisions**: rebuild `## Active Non-Negotiable Decisions` from the notes in the decisions folder whose status property holds the active word, same line format. Superseded decisions, and decisions whose status is neither word, never appear. If none, write `- *(No active decisions recorded yet)*`.
+4. **Date**: set the date property to today's date in `YYYY-MM-DD`. The table above takes its name in the same order the `maintain-vault` checker uses. Replace that property's value in place; never add a second date property beside it, such as an English `updated` next to `actualizado`.
 
 Then enforce the budget:
 

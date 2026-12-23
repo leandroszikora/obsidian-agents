@@ -131,7 +131,7 @@ Vaults that use a different backlog folder, localized frontmatter keys, or a cus
 
 Every key is optional and falls back to the standard `obsidian-agents` defaults above. `status_map` maps vault-local status tokens (matched case-insensitively) to the canonical work vocabulary (`idea`, `ready`, `in-progress`, `blocked`, `done`, `discarded`).
 
-The health checker (`maintain-vault`) also reads two keys of its own: `statuses` lists the allowed statuses of other types in the vault's own words (for example `"decision": ["vigente", "superado"]`), and `templates_folder` names a template folder to skip besides `99-Meta/Templates/` (the folder set in Obsidian's Templates plugin is skipped as well). Keep non-work statuses out of `status_map`: `hub-sync` accepts only the work vocabulary there.
+Two more keys are not read by `hub-sync`. `statuses` lists the allowed statuses of other types in the vault's own words, in the standard order of that type's vocabulary (for example `"decision": ["vigente", "superado"]`); the health checker (`maintain-vault`) checks notes against it, and `session-sync`, `work-flow` and `memory-gardener` use the order to tell `active` from `superseded`. `templates_folder` names a template folder for the health checker to skip besides `99-Meta/Templates/` (the folder set in Obsidian's Templates plugin is skipped as well). Keep non-work statuses out of `status_map`: `hub-sync` accepts only the work vocabulary there.
 
 ---
 

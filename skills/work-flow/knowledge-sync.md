@@ -2,6 +2,8 @@
 
 How step 9 of the `work-flow` skill turns a finished change folder into current truth (`02-Knowledge/`) and immutable *why* (`03-Decisions/`). The change folder keeps the history; these notes keep what is true now.
 
+Folders, properties and status words below are the standard names. In a vault that declares its own in `99-Meta/obsidian-agents.json`, use the vault's words as the table in [SKILL.md](./SKILL.md#the-vaults-own-words) lists them.
+
 ## 1. Read the delta
 
 Open the change's `spec.md`. Each bullet under `## ADDED`, `## MODIFIED` and `## REMOVED` is one scenario with a target note, written in `propose`:
