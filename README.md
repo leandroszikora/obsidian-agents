@@ -37,6 +37,18 @@ If you are an individual building your own projects, ideas, or business using yo
 
 > **Windows note**: `.agents/skills`, `.claude/skills`, and `.claude/agents` are symlinks. Enable symlink support before cloning (`git config --global core.symlinks true` plus Developer Mode or admin rights); otherwise they are checked out as plain text files.
 
+## Quick Start
+
+1. **Install the plugin** (skills, subagents and the vault template together):
+   - Claude Code: run `/plugin marketplace add leandroszikora/obsidian-agents`, then `/plugin install obsidian-agents@obsidian-agents`.
+   - Antigravity: run `agy plugin install https://github.com/leandroszikora/obsidian-agents` (or a local clone's path).
+2. **Create a vault**: in an empty folder, ask your agent "create a vault for my project". The [`init-vault`](./skills/init-vault/SKILL.md) skill interviews you about the project's purpose and objectives, writes nothing until you confirm, then builds the vault from [`templates/vault-v1.0/`](./templates/vault-v1.0/) and runs the health checker.
+3. **Open it in Obsidian** (optional): the vault is plain Markdown, so any agent works without Obsidian. In Obsidian, open the folder as a vault to use the `99-Meta/Bases/` dashboards.
+4. **Work in sessions**: start with "load context" (`session-sync` reads `NOW.md`), track work with "add a work item" (`work-flow`), ask "what's blocked" (`project-status`), and end with "write the handoff" (`session-sync` close mode).
+5. **Keep it healthy**: ask "check the vault" (`maintain-vault`) for a report that edits nothing until you say yes.
+
+To see a finished result first, open the fictional [`examples/trail-journal-vault/`](./examples/trail-journal-vault/) vault: a project, one active work item, a concept, a decision and an inbox idea, built from the v1.0 template, with a handoff in `NOW.md`. Its health report is clean.
+
 ## Skills
 
 - [`add-section`](./skills/add-section/SKILL.md) — Interviews you about a new vault section's purpose, then creates its numbered folder, registers its type and status vocabulary, adds a template and optional Base, and refuses a reused folder number or type name.
@@ -58,6 +70,7 @@ If you are an individual building your own projects, ideas, or business using yo
 - [AGENTS.md](./AGENTS.md) — Shared multi-agent instructions and conventions (single source of truth; imported by [CLAUDE.md](./CLAUDE.md)).
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased project roadmap.
 - [templates/vault-v1.0/](./templates/vault-v1.0/) — Minimal generic vault template (v1.0), hardened from dogfooding and multi-agent sessions.
+- [examples/trail-journal-vault/](./examples/trail-journal-vault/) — Fictional example vault built from the v1.0 template.
 - [.obsidian-agents.example.json](./.obsidian-agents.example.json) — Example local Repo ↔ Vault binding file.
 
 ## Current Status
@@ -66,4 +79,4 @@ If you are an individual building your own projects, ideas, or business using yo
 - **Phase 2 (Minimal generic template v1.0 & dogfooding vault)**: Completed.
 - **Phase 3 (Core multi-agent skills)**: Completed.
 - **Phase 4 (Vault hygiene and maintenance subagents)**: Completed.
-- **Phase 5 (End-to-end validation and community release)**: In progress — see [docs/ROADMAP.md](./docs/ROADMAP.md).
+- **Phase 5 (End-to-end validation and community release)**: Completed (an Obsidian community plugin is a separate follow-up) — see [docs/ROADMAP.md](./docs/ROADMAP.md).

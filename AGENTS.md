@@ -17,7 +17,7 @@ This file is the single source of truth for instructions shared by every AI agen
 
 This repository is public.
 
-- **This repository** holds only curated, reusable community artifacts: `README.md`, `docs/ROADMAP.md`, `skills/`, `agents/`, `templates/`.
+- **This repository** holds only curated, reusable community artifacts: `README.md`, `docs/ROADMAP.md`, `skills/`, `agents/`, `templates/`, `examples/`.
 - **The local Obsidian vault** holds loose ideas, working notes, session handoffs (`NOW.md`), and day-to-day operational tracking. The project manages itself through this vault as a live dogfooding test case.
 - Do not commit personal notes, `.obsidian-agents.local.json`, private or machine-specific paths, or uncurated brainstorm dumps to this repository.
 
@@ -69,6 +69,8 @@ obsidian-agents/
 │   └── vault-hygiene.md             # Read-only audit: runs vault_health.py, returns a ranked report
 ├── templates/
 │   └── vault-v1.0/                  # Minimal generic vault template (v1.0)
+├── examples/
+│   └── trail-journal-vault/         # Fictional example vault built from the v1.0 template
 ├── .claude-plugin/                  # Claude Code plugin.json and marketplace.json (root is the plugin)
 ├── .antigravity-plugin/             # Antigravity plugin.json (same root skills/ and agents/)
 ├── .agents/

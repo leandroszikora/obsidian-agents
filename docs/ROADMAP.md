@@ -66,10 +66,10 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 
 ---
 
-## Phase 5 — End-to-End Validation & Community Release *(Current)*
+## Phase 5 — End-to-End Validation & Community Release *(Completed)*
 
 **Goal**: Validate the complete workflow on real projects and make it easy for the community to adopt.
 
-- [ ] Run end-to-end multi-agent workflows across multiple real solo projects.
-- [ ] Polish documentation, examples, and quick-start guides for the community.
+- [x] Run end-to-end multi-agent workflows across multiple real solo projects (three real vaults; the confirmed failures are tracked as follow-up fixes).
+- [x] Polish documentation, examples, and quick-start guides for the community (README quick start, the fictional `examples/trail-journal-vault/`, and a link and command check against the current skills).
 - [x] Package as an easy-to-install plugin/bundle for local environments (Claude Code and Antigravity agent plugins over the root `skills/` and `agents/`; an Obsidian community plugin is a separate follow-up).
