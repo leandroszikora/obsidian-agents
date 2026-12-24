@@ -441,5 +441,58 @@ class GitignoredFoldersTest(MappedFixture):
                          "01-Backlog/extracto.md"} <= reported)
 
 
+class FrontmatterAliasesTest(unittest.TestCase):
+    """Intent: [[X]] resolves to a note whose frontmatter `aliases` lists X, as
+    Obsidian does, so decision notes linked by a short alias such as [[D-03]]
+    are not reported as broken links or orphans (OBA-45).
+    """
+
+    LINKS = ("[[D-01]] [[d-02|second]] [[D-03#Context]] [[Short name]] [[Old]] "
+             "[[Quoted]] [[D-99]] [[03-Decisions/D-01]]\n")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.vault = os.path.join(self.tmp, "vault")
+        self.write("02-Knowledge/Index.md", "---\ntype: concept\nstatus: active\n"
+                   "updated: 2026-12-20\n---\n" + self.LINKS)
+        self.decision("2026-01-01 First.md", "aliases: [D-01]\n")
+        self.decision("2026-01-02 Second.md", "aliases: [\"D-02\", 'Short name']\n")
+        self.decision("2026-01-03 Third.md", "aliases:\n  - D-03\n  - \"Quoted\"  # note\n")
+        self.decision("2026-01-04 Fourth.md", "alias: Old\n")
+
+    def write(self, rel, text):
+        path = os.path.join(self.vault, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def decision(self, name, aliases):
+        self.write("03-Decisions/" + name, "---\ntype: decision\nstatus: active\n"
+                   + aliases + "updated: 2026-12-20\n---\n[[Index]]\n")
+
+    def findings(self):
+        path = os.path.join(self.tmp, "report.json")
+        run(self.vault, "--json", path)
+        with open(path) as fh:
+            return {(f["check"], f["path"], f["message"])
+                    for f in json.load(fh)["findings"]}
+
+    def test_flow_block_scalar_and_legacy_aliases_resolve_like_obsidian(self):
+        broken = {f[2] for f in self.findings() if f[0] == "broken-link"}
+        self.assertEqual(broken, {"broken wikilink [[D-99]]",
+                                  "broken wikilink [[03-Decisions/D-01]]"})
+
+    def test_a_note_linked_only_by_its_alias_is_not_an_orphan(self):
+        self.assertEqual({f for f in self.findings() if f[0] == "orphan"}, set())
+
+    def test_without_aliases_the_alias_links_are_broken(self):
+        self.decision("2026-01-01 First.md", "")
+        broken = {f[2] for f in self.findings() if f[0] == "broken-link"}
+        self.assertIn("broken wikilink [[D-01]]", broken)
+        self.assertIn(("orphan", "03-Decisions/2026-01-01 First.md", "no other note links here"),
+                      self.findings())
+
+
 if __name__ == "__main__":
     unittest.main()

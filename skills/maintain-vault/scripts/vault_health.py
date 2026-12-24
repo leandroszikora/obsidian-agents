@@ -242,6 +242,39 @@ class Note:
         entry = self.fm.get(key)
         return entry[0] if entry else None
 
+    def aliases(self):
+        """Names from `aliases` (or the legacy `alias`) that [[links]] resolve to.
+
+        Obsidian reads these keys under their English names in every vault, so
+        the mapping never renames them. Accepts a flow list, a block list or a
+        single scalar.
+        """
+        names = []
+        for key in ("aliases", "alias"):
+            entry = self.raw_fm.get(key)
+            if not entry:
+                continue
+            value, line_no, has_children = entry
+            if value.startswith("[") and value.endswith("]"):
+                names += value[1:-1].split(",")
+            elif value:
+                names.append(value)
+            if has_children:
+                for i in range(line_no, len(self.lines)):
+                    m = re.match(r"^\s*-\s+(.*)$", self.lines[i])
+                    if m:
+                        names.append(m.group(1))
+                    elif self.lines[i].strip() and not self.lines[i][0].isspace():
+                        break
+        out = []
+        for name in names:
+            name = re.sub(r"\s+#.*$", "", name).strip()
+            if len(name) >= 2 and name[0] == name[-1] and name[0] in "\"'":
+                name = name[1:-1].strip()
+            if name:
+                out.append(name)
+        return out
+
 
 def parse_frontmatter(lines):
     """Return ({key: (scalar, line_no, has_children)}, raw lines, body start)."""
@@ -350,7 +383,7 @@ def load_vocab(root, mapping=None):
 class Index:
     """Resolve wikilink targets the way Obsidian does, case-insensitively."""
 
-    def __init__(self, files):
+    def __init__(self, files, aliases=None):
         self.by_name = {}
         self.paths = {}
         for rel in files:
@@ -361,6 +394,12 @@ class Index:
             self.by_name.setdefault(os.path.basename(low), []).append(rel)
             if low.endswith(".md"):
                 self.by_name.setdefault(os.path.basename(low)[:-3], []).append(rel)
+        # An alias resolves only a bare-name link, never a path link.
+        for rel, names in (aliases or {}).items():
+            for name in names:
+                hits = self.by_name.setdefault(name.lower(), [])
+                if rel not in hits:
+                    hits.append(rel)
 
     def resolve(self, target):
         t = target.strip().lower().replace("\\", "/")
@@ -463,7 +502,7 @@ def run_checks(root, today):
             if has_generator_marker(text):
                 continue
             notes.append(Note(rel, text, mapping))
-    index = Index(files)
+    index = Index(files, {note.rel: note.aliases() for note in notes})
     vocab = load_vocab(root, mapping)
     inbound = {}
 
