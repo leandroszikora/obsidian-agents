@@ -28,6 +28,9 @@ If you are an individual building your own projects, ideas, or business using yo
 
 ## Agent Compatibility
 
+- **Plugin install** (skills and subagents together, templates included):
+  - Claude Code: `/plugin marketplace add leandroszikora/obsidian-agents`, then `/plugin install obsidian-agents@obsidian-agents`.
+  - Antigravity: `agy plugin install <path-to-this-repository>` (or its GitHub URL).
 - **Antigravity**: reads `AGENTS.md` and discovers skills via `.agents/skills`.
 - **Claude Code**: reads `CLAUDE.md` (which imports `AGENTS.md`), discovers skills via `.claude/skills` and subagents via `.claude/agents`. Claude.ai and Claude Desktop do not read `CLAUDE.md`; skills must be uploaded there manually.
 - **Other agents**: any agent that supports `AGENTS.md` and the Agent Skills standard can use the shared `skills/` and `agents/` folders.

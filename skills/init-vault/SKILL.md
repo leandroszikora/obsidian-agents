@@ -9,7 +9,7 @@ Turns a project idea into a lean, working vault. Stage 1 is a conversation and w
 
 ## 0. Find the template
 
-The template is `templates/vault-v1.0/` in the `obsidian-agents` repository (from this skill's folder: `../../templates/vault-v1.0/`). It is valid only if it contains `PROJECT.md`, `NOW.md` and `99-Meta/Vault Conventions.md`. If it is not there, ask the user where their copy of `obsidian-agents` is. Never rebuild the template from memory.
+The template is `templates/vault-v1.0/` in the `obsidian-agents` repository (from this skill's folder: `../../templates/vault-v1.0/`). Installed as a plugin, the whole repository is the plugin root, so the same relative path resolves from the installed skill folder, with no dependency on the user's working directory. It is valid only if it contains `PROJECT.md`, `NOW.md` and `99-Meta/Vault Conventions.md`. If it is not there, ask the user where their copy of `obsidian-agents` or its installed plugin is. Never rebuild the template from memory.
 
 Call it `<template>`. Read `<template>/AGENTS.md` and `<template>/99-Meta/Vault Conventions.md` before Stage 2; they define the frontmatter and wikilink contract the new notes must follow.
 
