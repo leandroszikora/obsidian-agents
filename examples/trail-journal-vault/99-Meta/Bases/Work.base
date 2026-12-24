@@ -1,0 +1,115 @@
+filters:
+  and:
+    - file.ext == "md"
+    - 'type == "work"'
+    - not:
+        - 'file.inFolder("99-Meta/Templates")'
+formulas:
+  icon: 'if(status == "idea", "💡", if(status == "ready", "🎯", if(status == "in-progress", "🔄", if(status == "blocked", "⛔", if(status == "done", "✅", if(status == "discarded", "❌", "❓"))))))'
+  days_left: 'if(due, (date(due) - today()).days, "")'
+properties:
+  file.name:
+    displayName: "Work Item"
+  file.folder:
+    displayName: "Folder"
+  note.area:
+    displayName: "Area"
+  note.status:
+    displayName: "Status"
+  note.priority:
+    displayName: "Priority"
+  note.effort:
+    displayName: "Effort"
+  note.format:
+    displayName: "Format"
+  note.due:
+    displayName: "Due"
+  note.closed:
+    displayName: "Closed"
+  note.updated:
+    displayName: "Updated"
+  formula.icon:
+    displayName: " "
+  formula.days_left:
+    displayName: "Days Left"
+views:
+  - type: table
+    name: "Active"
+    filters:
+      or:
+        - 'status == "in-progress"'
+        - 'status == "blocked"'
+    order:
+      - formula.icon
+      - file.name
+      - area
+      - status
+      - priority
+      - format
+      - updated
+    sort:
+      - property: status
+        direction: ASC
+      - property: updated
+        direction: DESC
+  - type: table
+    name: "Ready"
+    filters:
+      and:
+        - 'status == "ready"'
+    order:
+      - formula.icon
+      - file.name
+      - area
+      - priority
+      - effort
+      - due
+    sort:
+      - property: priority
+        direction: ASC
+  - type: table
+    name: "Ideas"
+    filters:
+      and:
+        - 'status == "idea"'
+    order:
+      - formula.icon
+      - file.name
+      - area
+      - priority
+      - effort
+      - updated
+  - type: table
+    name: "With Deadline"
+    filters:
+      and:
+        - 'file.hasProperty("due")'
+        - not:
+            - 'status == "done"'
+        - not:
+            - 'status == "discarded"'
+    order:
+      - formula.icon
+      - file.name
+      - due
+      - formula.days_left
+      - status
+      - area
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: "Closed"
+    filters:
+      or:
+        - 'status == "done"'
+        - 'status == "discarded"'
+    order:
+      - formula.icon
+      - file.name
+      - area
+      - status
+      - closed
+    sort:
+      - property: closed
+        direction: DESC

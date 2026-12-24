@@ -1,0 +1,111 @@
+filters:
+  and:
+    - file.ext == "md"
+    - not:
+        - 'file.inFolder("99-Meta/Templates")'
+    - not:
+        - 'file.inFolder(".claude")'
+    - not:
+        - 'file.inFolder(".agents")'
+    - not:
+        - 'file.name == "AGENTS.md"'
+    - not:
+        - 'file.name == "CLAUDE.md"'
+formulas:
+  days_stale: 'if(updated, (today() - date(updated)).days, "")'
+  inbox_age: 'if(created, (today() - date(created)).days, "")'
+properties:
+  file.name:
+    displayName: "Note"
+  file.folder:
+    displayName: "Folder"
+  note.type:
+    displayName: "Type"
+  note.status:
+    displayName: "Status"
+  note.created:
+    displayName: "Created"
+  note.updated:
+    displayName: "Updated"
+  note.date:
+    displayName: "Date"
+  note.due:
+    displayName: "Due"
+  note.closed:
+    displayName: "Closed"
+  formula.days_stale:
+    displayName: "Days Stale"
+  formula.inbox_age:
+    displayName: "Inbox Age (Days)"
+views:
+  - type: table
+    name: "Missing Type"
+    filters:
+      not:
+        - 'file.hasProperty("type")'
+    order:
+      - file.name
+      - file.folder
+  - type: table
+    name: "Missing Updated"
+    filters:
+      not:
+        - 'file.hasProperty("updated")'
+    order:
+      - file.name
+      - file.folder
+      - type
+  - type: table
+    name: "Prose Status"
+    filters:
+      and:
+        - 'status && status.toString().contains(" ")'
+    order:
+      - file.name
+      - type
+      - status
+  - type: table
+    name: "Invalid Dates"
+    filters:
+      or:
+        - 'created && !/^\d{4}-\d{2}-\d{2}$/.matches(created.toString())'
+        - 'updated && !/^\d{4}-\d{2}-\d{2}$/.matches(updated.toString())'
+        - 'date && !/^\d{4}-\d{2}-\d{2}$/.matches(date.toString())'
+        - 'due && !/^\d{4}-\d{2}-\d{2}$/.matches(due.toString())'
+        - 'closed && !/^\d{4}-\d{2}-\d{2}$/.matches(closed.toString())'
+    order:
+      - file.name
+      - created
+      - updated
+      - date
+      - due
+      - closed
+  - type: table
+    name: "Stale Living Notes (>60d)"
+    filters:
+      and:
+        - 'updated && (today() - date(updated)).days > 60'
+        - or:
+            - 'type == "concept"'
+            - 'type == "spec"'
+            - 'type == "reference"'
+            - 'nature == "living"'
+        - not:
+            - 'status == "archived"'
+        - not:
+            - 'status == "superseded"'
+    order:
+      - file.name
+      - file.folder
+      - type
+      - formula.days_stale
+  - type: table
+    name: "Aging Inbox (>14d)"
+    filters:
+      and:
+        - 'file.inFolder("00-Inbox")'
+        - 'created && (today() - date(created)).days > 14'
+    order:
+      - file.name
+      - created
+      - formula.inbox_age
