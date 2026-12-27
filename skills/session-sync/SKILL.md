@@ -19,15 +19,29 @@ Call the result `<vault>`. Choose the mode from the user's request: start words 
 
 ## 2. Start mode
 
-1. Read `<vault>/NOW.md`. The only other reads are the drift check in step 3 (`PROJECT.md`'s repository path and the repository's git history).
+1. Read `<vault>/NOW.md`. The only other reads are the drift check in step 3 (`PROJECT.md`'s `repo` property and local repository path, and git history).
 2. Count its lines. If it has more than 150, tell the user it is over budget and name the sections to shorten; do not fix it unless asked, since close mode does that.
-3. Check for drift. Read the handoff's `Date`, then find the code repository: the repository holding the working folder, else the path in `PROJECT.md`'s "Local Code Repository" section, else skip this check. Count what landed on its default branch since that date:
+3. Check for drift: what landed on the code repository's default branch after the day of the handoff. Read the handoff's `Date`, then take as `<repo>` the first of these that is a git repository on this machine:
+
+   1. The repository whose `.obsidian-agents.local.json` led to the vault.
+   2. The local path in `PROJECT.md`, under "Local Code Repository" or that heading in the vault's own language (for example "Repositorio local"). Expand a leading `~`.
+   3. The repository holding the working folder, else the one holding the vault, but only if `PROJECT.md`'s `repo` names its `origin` remote (same `owner/name`) or the vault is a subfolder of it.
+
+   Any other repository a vault sits in holds the history of its notes, not of the code, so never fall back to it. If nothing fits, skip this check; when `repo` names a repository, say that drift was not checked because no local copy of it was found.
 
    ```bash
-   git -C "<repo>" log "<default branch>" --since="<handoff date> 00:00" --first-parent --oneline
+   git -C "<repo>" log "<default branch>" --since="<handoff date> 23:59:59" --first-parent --oneline
    ```
 
-   Find `<default branch>` with `git -C "<repo>" symbolic-ref --short refs/remotes/origin/HEAD`, falling back to `main`, then `master`; a checkout on a feature branch must not count its own commits. `--first-parent` lists merge commits and squash-merged pull requests alike. If the list is not empty, tell the user: "N changes landed since the handoff of <date>; it may be stale", with up to five subjects. Never edit `NOW.md` in start mode, and run no git command beyond the default-branch lookup and this log.
+   Find `<default branch>` with `git -C "<repo>" symbolic-ref --short refs/remotes/origin/HEAD`, falling back to `main`, then `master`; a checkout on a feature branch must not count its own commits. `--first-parent` lists merge commits and squash-merged pull requests alike. The log starts after the handoff's day because the handoff has a date but no time, so that day's commits cannot be told apart from its own session's.
+
+   When `<repo>` also holds the vault and the list is not empty, drop the commits that wrote the handoff itself, since its pull request can merge days after the session. This names them, given the first and last line of the handoff section in `NOW.md`:
+
+   ```bash
+   git -C "<vault>" blame -s --first-parent -L <first line>,<last line> -- NOW.md
+   ```
+
+   If any commit is left, tell the user: "N changes landed since the handoff of <date>; it may be stale", with up to five subjects. Never edit `NOW.md` in start mode. Run only git commands that read (the ones here, `rev-parse --show-toplevel` and `remote get-url origin`), and never fetch.
 4. Summarize in a few lines: purpose, current milestone, active work, active decisions, and the last handoff's next step and blockers.
 5. Lazy-load: open a note from `01-Work/`, `02-Knowledge/` or `03-Decisions/` only when the task needs it. Read `<vault>/AGENTS.md` and `<vault>/99-Meta/Vault Conventions.md` only just before creating or editing a note.
 
