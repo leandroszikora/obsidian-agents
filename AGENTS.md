@@ -63,7 +63,9 @@ obsidian-agents/
 │   └── work-flow/                   # Work items, change folders (propose/apply/verify/archive), knowledge sync
 │       ├── SKILL.md
 │       └── knowledge-sync.md
-├── agents/                          # Subagent definitions (<name>.md)
+├── agents/                          # Subagent definitions (<name>.md), with Antigravity tool names
+│   ├── claude/                      # The same subagents for Claude Code: only the tools line differs
+│   ├── tests/                       # Checks that both copies of each subagent stay in step
 │   ├── memory-gardener.md           # NOW.md budget, 30-day work archiving, superseded decision links (asks first)
 │   ├── status-reporter.md           # Read-only linked status brief from note bodies
 │   └── vault-hygiene.md             # Read-only audit: runs vault_health.py, returns a ranked report
@@ -71,13 +73,13 @@ obsidian-agents/
 │   └── vault-v1.0/                  # Minimal generic vault template (v1.0)
 ├── examples/
 │   └── trail-journal-vault/         # Fictional example vault built from the v1.0 template
-├── .claude-plugin/                  # Claude Code plugin.json and marketplace.json (root is the plugin)
+├── .claude-plugin/                  # Claude Code plugin.json (lists agents/claude/) and marketplace.json (root is the plugin)
 ├── .antigravity-plugin/             # Antigravity plugin.json (same root skills/ and agents/)
 ├── .agents/
 │   └── skills -> ../skills          # Discovery for Antigravity
 └── .claude/
     ├── skills -> ../skills          # Discovery for Claude Code skills
-    └── agents -> ../agents          # Discovery for Claude Code subagents
+    └── agents -> ../agents/claude   # Discovery for Claude Code subagents
 ```
 
 ---
@@ -102,20 +104,28 @@ Every skill lives in `skills/<name>/SKILL.md`: YAML frontmatter followed by Mark
 
 ### Subagents
 
-Every subagent lives in `agents/<name>.md` and uses the Claude Code subagent format, which also serves as the shared, runtime-agnostic definition:
+Every subagent has two copies that differ only in their `tools` line. Tool names belong to each program, and Antigravity refuses to start an agent that lists a name it does not know, so one list cannot serve both:
+
+- `agents/<name>.md`: Antigravity, which loads plugin agents only from this folder.
+- `agents/claude/<name>.md`: Claude Code.
+
+Both use the same format:
 
 ```markdown
 ---
 name: vault-hygiene            # lowercase-hyphenated, matches the file name
 description: Audits an Obsidian vault for ... Use when ...
-tools: [Read, Grep, Glob]      # optional YAML list (Antigravity rejects a comma string); omit to inherit all tools
+tools: [Read, Grep, Glob]      # YAML list (Antigravity rejects a comma string), here for Claude Code
 ---
 
 System prompt for the subagent: role, scope, step-by-step procedure, and output format.
 ```
 
-- Claude Code discovers these through the `.claude/agents` symlink.
-- Agents without file-based subagent discovery (e.g., Antigravity) use the same file as the specification and load its body as the subagent's instructions. Add a minimal adapter only when an agent strictly requires one, and document it next to the definition.
+- Make every edit to a subagent in both copies, then run `python3 -m unittest discover -s agents/tests`, which fails when they drift.
+- Always list `tools`. In Claude Code, leaving it out gives the subagent every tool, including those that write.
+- For Antigravity, use `read_file`, `edit_file`, `write_file` and `run_command`. It has no separate listing or search tool, so a subagent that lists or searches needs `run_command`. That command can also write, so a read-only subagent must say in its body that it runs only commands that print. `agy plugin validate` does not report an unknown tool name; start the agent with `agy --agent <name>` to check one.
+- Claude Code finds its copies through the `.claude/agents` symlink in this repository, and through the `agents` list in `.claude-plugin/plugin.json` when installed as a plugin. Add a new subagent to that list.
+- Agents without file-based subagent discovery use `agents/<name>.md` as the specification and load its body as the subagent's instructions.
 - In the body, describe actions ("read the note", "search for wikilinks") rather than agent-specific tool names where possible.
 
 ### Single Source of Truth

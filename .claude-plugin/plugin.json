@@ -5,5 +5,10 @@
   "author": { "name": "Leandro Szikora" },
   "homepage": "https://github.com/leandroszikora/obsidian-agents",
   "repository": "https://github.com/leandroszikora/obsidian-agents",
-  "keywords": ["obsidian", "vault", "project-management", "agents"]
+  "keywords": ["obsidian", "vault", "project-management", "agents"],
+  "agents": [
+    "./agents/claude/memory-gardener.md",
+    "./agents/claude/status-reporter.md",
+    "./agents/claude/vault-hygiene.md"
+  ]
 }
