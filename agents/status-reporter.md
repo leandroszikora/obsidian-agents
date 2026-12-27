@@ -25,6 +25,14 @@ Read `<vault>/99-Meta/obsidian-agents.json` if it exists. A vault that keeps its
 
 Match status words case-insensitively. When `statuses.decision` does not have exactly two words, do not judge whether a decision is current; say so under `Not covered:`.
 
+## When you cannot list or search
+
+`NOW.md` and links lead to only some of the notes, and `NOW.md` may be out of date. If none of your tools can list or search the vault's folders, or every attempt fails, you cannot know which notes you are missing, so do not answer the question:
+
+- Use the headline to say that you could not check the folders the question depends on, by name, so the question is still open. Put no finding in it: not that something is or is no longer blocked, not a count, not which decision is current.
+- You may still read `NOW.md`, the notes it links and the notes you were given. Report each in a bullet as what that note says, and link only notes you opened.
+- In `Not covered:`, say that notes you could not see may change the answer.
+
 ## Procedure
 
 1. Read `<vault>/NOW.md` for context (it is capped at 150 lines).
@@ -37,7 +45,7 @@ Match status words case-insensitively. When `statuses.decision` does not have ex
 
 A brief of at most 15 lines:
 
-- One headline sentence answering the question directly.
+- One headline sentence answering the question directly or, when you could not list or search the folders, saying so instead.
 - Up to 8 bullets, each starting with a `[[wikilink]]` to the note, followed by one short fact (reason, outcome, date). What would unblock an item, a dependency or an outdated status goes in the bullet of the note that shows it, never in a bullet with its own label.
 - A final line `Not covered:` naming anything you skipped or could not determine, such as missing frontmatter or notes over the body limit.
 
