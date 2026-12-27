@@ -49,14 +49,16 @@ A vault that writes its properties in another language (for example `tipo`, `est
 | `stateless_types` | Types that carry no status, in the vault's own words (for example `["concepto", "moc", "snapshot"]`). Notes of these types need no `status`; they still need `type` and `updated`, and a status they do have is still checked. |
 | `templates_folder` | A template folder to skip besides `99-Meta/Templates/`, so empty placeholders are not reported (for example `"99-Meta/Plantillas"`). Not needed when Obsidian's Templates plugin already names it. |
 
-Findings name the vault's own keys and values. If the file is unreadable or a key has the wrong shape, the checker prints a warning on stderr and falls back to the standard names.
+The root `NOW.md`, `PROJECT.md` and `README.md` may keep the standard `type`, `status` and `updated` keys, because `hub-sync` reads `PROJECT.md` under them when `project_fields` does not rename them. Each key is looked up on its own: the vault's name wins when the note has it, and the standard name is used otherwise. Values are checked either way, and every other note needs the vault's own names.
+
+Findings name the keys and values the note uses, and a missing field by the vault's own name. If the file is unreadable or a key has the wrong shape, the checker prints a warning on stderr and falls back to the standard names.
 
 ## 3. The 12 checks
 
 Errors (the vault contract is broken):
 
 1. `broken-link`: a `[[wikilink]]` or `![[embed]]` that resolves to no note or file. Code spans, code fences and HTML comments are ignored. Table aliases written as `[[note\|alias]]` resolve like `[[note|alias]]`. As in Obsidian, a bare-name link such as `[[D-03]]` also resolves to a note whose frontmatter `aliases` (or legacy `alias`) lists that name, written as a flow list, a block list or a single value; a path link never resolves through an alias. A path link such as `[[local-folder/Note]]` into a file or folder listed in the vault's root `.gitignore` is not reported, since that folder is kept out of git on purpose (negated `!` patterns are not supported). Because the checker never lists ignored folders, a bare-name link such as `[[Note]]` to a note inside one is reported; link it by path instead.
-2. `missing-field`: no `type`, `status` or `updated` in the frontmatter (or the vault's mapped names for them). Types listed in the mapping's `stateless_types` need no `status`.
+2. `missing-field`: no `type`, `status` or `updated` in the frontmatter (or the vault's mapped names for them; the root `NOW.md`, `PROJECT.md` and `README.md` may use either). Types listed in the mapping's `stateless_types` need no `status`.
 3. `status-vocabulary`: `status` has spaces or is not allowed for the note's `type`. The vocabulary is read from the status table in `99-Meta/Vault Conventions.md` and the mapping's `statuses`; unknown types are not checked. Mapped work statuses are checked after `status_map` translates them.
 4. `bad-date`: `created`, `updated`, `date`, `due` or `closed` is not a valid `YYYY-MM-DD`.
 5. `unquoted-wikilink`: a wikilink in frontmatter that is not inside quotes.
