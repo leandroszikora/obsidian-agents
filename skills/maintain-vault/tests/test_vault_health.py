@@ -141,6 +141,37 @@ class VaultHealthTest(unittest.TestCase):
         with open(health_path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), handwritten)
 
+    def test_a_refused_note_leaves_the_json_report_unchanged(self):
+        meta = os.path.join(self.vault, "99-Meta")
+        kept = {"health.json": '{"score": {"errors": 0}}\n',
+                "Health.md": "# Written by this vault's own checker\n"}
+        for name, text in kept.items():
+            with open(os.path.join(meta, name), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        proc = run(self.vault, "--json", "--note")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("refusing to overwrite", proc.stderr)
+        self.assertIn("[error] broken-link (2)", proc.stdout)
+        for name, text in kept.items():
+            with open(os.path.join(meta, name), encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), text)
+
+    def test_a_refused_note_creates_no_json_report(self):
+        meta = os.path.join(self.vault, "99-Meta")
+        os.symlink(os.path.join(self.vault, "NOW.md"), os.path.join(meta, "Health.md"))
+        before = sorted(os.listdir(meta))
+        proc = run(self.vault, "--json", "--note")
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(sorted(os.listdir(meta)), before)
+
+    def test_json_and_note_together_write_the_same_score(self):
+        self.assertEqual(run(self.vault, "--json", "--note").returncode, 0)
+        meta = os.path.join(self.vault, "99-Meta")
+        with open(os.path.join(meta, "health.json"), encoding="utf-8") as fh:
+            score = json.load(fh)["score"]
+        with open(os.path.join(meta, "Health.md"), encoding="utf-8") as fh:
+            self.assertIn("| Errors | %d |" % score["errors"], fh.read())
+
     def test_template_health_view_embeds_note_and_base_and_refreshes_cleanly(self):
         copy = os.path.join(self.tmp, "template-copy")
         shutil.copytree(TEMPLATE, copy)
@@ -357,6 +388,69 @@ class StatelessTypesTest(MappedFixture):
                       proc.stderr)
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'type'"), found)
+
+
+class StandardKeysOnRootNotesTest(MappedFixture):
+    """Intent: hub-sync reads PROJECT.md under the standard type, status and
+    updated keys when the mapping names no project_fields, so a mapped vault may
+    keep those keys on its root NOW.md, PROJECT.md and README.md; every other
+    note still needs the vault's own keys.
+    """
+
+    ROOT_NOTES = ("NOW.md", "PROJECT.md", "README.md")
+    STANDARD = "type: project\nstatus: active\nupdated: 2026-12-18\n"
+
+    def write(self, rel, frontmatter):
+        path = os.path.join(self.vault, *rel.split("/"))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("---\n%s---\n\n[[01 En Curso]]\n" % frontmatter)
+
+    def found_in(self, rel):
+        _, found = self.findings()
+        return {f for f in found if f[1] == rel}
+
+    def test_root_notes_with_standard_keys_pass(self):
+        for rel in self.ROOT_NOTES:
+            self.write(rel, self.STANDARD)
+        _, found = self.findings()
+        self.assertEqual({f for f in found if f[1] in self.ROOT_NOTES}, set())
+
+    def test_a_root_note_may_mix_mapped_and_standard_keys(self):
+        self.write("PROJECT.md", "tipo: project\nstatus: active\nactualizado: 2026-12-18\n")
+        self.assertEqual(self.found_in("PROJECT.md"), set())
+
+    def test_the_mapped_key_wins_over_the_standard_one(self):
+        self.write("PROJECT.md", self.STANDARD + "estado: pausado\n")
+        self.assertEqual(self.found_in("PROJECT.md"),
+                         {("status-vocabulary", "PROJECT.md", 5,
+                           "estado 'pausado' is not allowed for type 'project'")})
+
+    def test_values_under_standard_keys_are_still_checked(self):
+        self.write("NOW.md", "type: state\nstatus: on hold\nupdated: 18/12/2026\n")
+        self.write("PROJECT.md", "type: project\nstatus: soon\nupdated: 2026-12-18\n")
+        _, found = self.findings()
+        self.assertEqual({f for f in found if f[1] in self.ROOT_NOTES}, {
+            ("status-vocabulary", "NOW.md", 3,
+             "status 'on hold' contains spaces; use one kebab-case token"),
+            ("bad-date", "NOW.md", 4,
+             "updated '18/12/2026' is not a valid YYYY-MM-DD date"),
+            ("status-vocabulary", "PROJECT.md", 3,
+             "status 'soon' is not allowed for type 'project'"),
+        })
+
+    def test_a_field_missing_under_both_names_is_reported_under_the_mapped_one(self):
+        self.write("PROJECT.md", "type: project\nupdated: 2026-12-18\n")
+        self.assertEqual(self.found_in("PROJECT.md"),
+                         {("missing-field", "PROJECT.md", None,
+                           "missing frontmatter field 'estado'")})
+
+    def test_other_notes_still_need_the_mapped_keys(self):
+        for rel in ("01-Backlog/README.md", "01-Backlog/01 En Curso.md"):
+            self.write(rel, self.STANDARD)
+            missing = {f[3] for f in self.found_in(rel) if f[0] == "missing-field"}
+            self.assertEqual(missing, {"missing frontmatter field 'tipo'",
+                                       "missing frontmatter field 'estado'",
+                                       "missing frontmatter field 'actualizado'"})
 
 
 # Runs the checker under an audit hook that records every path the process

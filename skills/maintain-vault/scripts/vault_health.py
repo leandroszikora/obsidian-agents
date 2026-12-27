@@ -9,14 +9,16 @@ created_key, work_types, status_map), the same file hub-sync reads, plus three
 keys only this checker reads: statuses (each type's allowed statuses in the
 vault's own words), stateless_types (types that carry no status) and
 templates_folder. The folder set in Obsidian's core Templates plugin
-(.obsidian/templates.json) is skipped as well.
+(.obsidian/templates.json) is skipped as well. The root NOW.md, PROJECT.md and
+README.md may keep the standard type, status and updated keys.
 
 Files and folders the vault's root .gitignore lists are never walked or read:
 they are often private material kept out of git, such as bank exports.
 
 Python 3 standard library only. Read-only by default; the only files it can
 write are the JSON report requested with --json and the generated Health note
-requested with --note (which refuses to overwrite a file without its marker).
+requested with --note. If the note's file exists without the checker's marker,
+the run refuses it and writes neither file.
 """
 from __future__ import annotations
 
@@ -66,6 +68,9 @@ SEVERITY = dict(CHECKS)
 # Files that describe the vault to agents; they carry no frontmatter contract.
 NON_NOTE_NAMES = {"agents.md", "claude.md"}
 ORPHAN_EXEMPT_NAMES = {"now.md", "project.md"} | NON_NOTE_NAMES
+# hub-sync reads PROJECT.md under the standard keys unless project_fields
+# renames them, so a mapped vault may keep those keys on its root notes.
+STANDARD_KEY_NOTES = {"now.md", "project.md", "readme.md"}
 GENERATED_MARKER = "<!-- generated-by: vault-health -->"
 CONFIG_REL = "99-Meta/obsidian-agents.json"
 TEMPLATES_REL = "99-Meta/Templates"
@@ -98,9 +103,6 @@ class Mapping:
         self.statuses = statuses or {}
         self.templates_folder = templates_folder
         self.stateless_types = stateless_types or set()
-
-    def key(self, canonical):
-        return self.keys.get(canonical, canonical)
 
 
 def load_mapping(root):
@@ -207,12 +209,25 @@ class Note:
         self.lines = text.splitlines()
         self.raw_fm, self.fm_lines, self.body_start = parse_frontmatter(self.lines)
         self.mapping = mapping or Mapping()
+        self.keys = self.property_names()
         self.fm = self.canonical_frontmatter()
+
+    def property_names(self):
+        """The name this note uses for each standard key."""
+        keys = dict(self.mapping.keys)
+        if self.rel.lower() in STANDARD_KEY_NOTES:
+            for canonical in REQUIRED:
+                if keys[canonical] not in self.raw_fm and canonical in self.raw_fm:
+                    keys[canonical] = canonical
+        return keys
+
+    def key(self, canonical):
+        return self.keys.get(canonical, canonical)
 
     def canonical_frontmatter(self):
         """Frontmatter under standard keys, with work types and statuses mapped."""
         fm = dict(self.raw_fm)
-        for canonical, local in self.mapping.keys.items():
+        for canonical, local in self.keys.items():
             if local != canonical:
                 fm.pop(canonical, None)
                 if local in self.raw_fm:
@@ -226,8 +241,8 @@ class Note:
         return fm
 
     def raw(self, canonical):
-        """The value as written in the note, under the vault's own key."""
-        entry = self.raw_fm.get(self.mapping.key(canonical))
+        """The value as written in the note, under the key the note uses."""
+        entry = self.raw_fm.get(self.key(canonical))
         return entry[0] if entry else None
 
     @property
@@ -591,7 +606,7 @@ def parse_date(value):
 
 
 def check_frontmatter(note, vocab, today, add):
-    key = note.mapping.key
+    key = note.key
     missing = [k for k in REQUIRED if k not in note.fm or not note.fm[k][0]]
     types = {(t or "").lower() for t in (note.raw("type"), note.get("type"))}
     if types & note.mapping.stateless_types:
@@ -719,18 +734,19 @@ def format_health_note(report):
     return "\n".join(out)
 
 
-def write_health_note(target, report):
-    if os.path.lexists(target):
-        if os.path.isdir(target) or os.path.islink(target):
-            return False
-        with open(target, encoding="utf-8", errors="replace") as fh:
-            existing = fh.read()
-        if not has_generator_marker(existing):
-            return False
+def may_replace_note(target):
+    if not os.path.lexists(target):
+        return True
+    if os.path.isdir(target) or os.path.islink(target):
+        return False
+    with open(target, encoding="utf-8", errors="replace") as fh:
+        return has_generator_marker(fh.read())
+
+
+def write_file(target, text):
     os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
     with open(target, "w", encoding="utf-8") as fh:
-        fh.write(format_health_note(report))
-    return True
+        fh.write(text)
 
 
 def main(argv=None):
@@ -759,18 +775,20 @@ def main(argv=None):
     report = build_report(findings, count, today)
     print(format_text(report))
 
-    if args.json is not None:
-        target = args.json or os.path.join(root, "99-Meta", "health.json")
-        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
-        with open(target, "w", encoding="utf-8") as fh:
-            json.dump(report, fh, indent=2)
-            fh.write("\n")
+    note_target = None
     if args.note is not None:
-        target = args.note or os.path.join(root, "99-Meta", "Health.md")
-        if not write_health_note(target, report):
+        note_target = args.note or os.path.join(root, "99-Meta", "Health.md")
+        # Refuse before the JSON report is written: hub-sync reads health.json,
+        # so a refused run must not leave it disagreeing with the kept note.
+        if not may_replace_note(note_target):
             print("error: refusing to overwrite %s without generator marker %s"
-                  % (target, GENERATED_MARKER), file=sys.stderr)
+                  % (note_target, GENERATED_MARKER), file=sys.stderr)
             return 2
+    if args.json is not None:
+        write_file(args.json or os.path.join(root, "99-Meta", "health.json"),
+                   json.dumps(report, indent=2) + "\n")
+    if note_target is not None:
+        write_file(note_target, format_health_note(report))
     if args.strict and report["score"]["errors"]:
         return 1
     return 0
