@@ -47,30 +47,60 @@ Call the result `<vault>`. Choose the mode from the user's request: start words 
 
 ## 3. Close mode
 
-Read `<vault>/99-Meta/Vault Conventions.md` first, and `<vault>/99-Meta/obsidian-agents.json` if it exists. A vault that keeps its notes in its own language names its folders, properties and status words in that file; resolve them before reading any note. Each falls back to the standard name when the file is missing, unreadable or lacks the key:
+Read `<vault>/99-Meta/Vault Conventions.md` first (or the conventions note the vault keeps there under its own name), and `<vault>/99-Meta/obsidian-agents.json` if it exists. A vault that keeps its notes in its own language names its folders, properties and status words in that file; resolve them before reading any note. Each falls back to the standard name when the file is missing, unreadable or lacks the key:
 
 | What | Standard | From the mapping |
 |---|---|---|
 | Work folder | `01-Work/` | `backlog_folder` (for example `01-Backlog`) |
 | Type property and work type | `type`, `work` | `type_key`; `work_types` lists the vault's words for a work item (for example `tarea`) |
 | Status property | `status` | `status_key` (for example `estado`) |
-| Work statuses | `in-progress`, `blocked` | every key of `status_map` whose value is `in-progress` or `blocked` (for example `en-progreso`, `bloqueado`) |
+| Active work statuses | `in-progress`, `blocked` | every key of `status_map` whose value is `in-progress` or `blocked` (for example `en-progreso`, `bloqueado`) |
+| Closed work statuses | `done`, `discarded` | every key of `status_map` whose value is `done` or `discarded` (for example `hecho`, `descartado`) |
 | Decision statuses | `active`, `superseded` | `statuses.decision`, which lists the vault's words in that order (for example `vigente`, `superado`) |
 | Decisions folder | `03-Decisions/` | the folder `Vault Conventions.md` names for decisions, else the numbered folder that holds the vault's decision notes (for example `03-Decisiones/`) |
 | Date property | `updated` | `updated_key`, else `project_fields.updated` (for example `actualizado`) |
 
-Match status words case-insensitively. When `statuses.decision` does not have exactly two words, ask the user which word means active instead of guessing.
+Match status words case-insensitively. When `statuses.decision` does not have exactly two words, or is missing while the decision notes use words other than `active` and `superseded`, ask the user which word means active and which superseded instead of guessing, and suggest adding the key to the mapping.
+
+Next, find the three sections of `<vault>/NOW.md` that close mode edits. Use the standard heading when it is there; otherwise use the `##` heading that says the same in the vault's language:
+
+| Section | Standard heading | In a Spanish vault, for example |
+|---|---|---|
+| Handoff | `## Last Session Handoff` | `## Último traspaso de sesión` |
+| Active work | `## Active Work` | `## Trabajo activo` |
+| Active decisions | `## Active Non-Negotiable Decisions` | `## Decisiones vigentes clave` |
+
+Keep each heading as the vault writes it, and never add a standard section beside the vault's own. When you match by meaning, a section of rules or choices that links no decision notes is not the decision list, whatever its heading says. If the vault keeps no decision notes, skip that list. If no section fits, or more than one does, ask the user which one to use.
+
+Whenever this mode says to ask and nobody can answer (a headless run, for example), leave that section as it is and put the question in the final report.
 
 Then edit `<vault>/NOW.md` in place. Change exactly four things and leave every other byte alone, including the Project Snapshot:
 
-1. **Handoff**: read the previous handoff first, then overwrite the body of `## Last Session Handoff`, keeping its heading and blockquote line. Use the layout in [handoff-format.md](./handoff-format.md). Replace the previous handoff, but carry forward each question it left under Blockers / Open questions unless this session answered it; never append history.
-2. **Active Work**: rebuild `## Active Work` from the work notes in the work folder whose status property holds an in-progress or blocked word. For a change folder, read `proposal.md`. One line each: a `[[wikilink]]`, the status as the note writes it, and one short phrase. If none, write `- *(No active work items yet)*`.
-3. **Active decisions**: rebuild `## Active Non-Negotiable Decisions` from the notes in the decisions folder whose status property holds the active word, same line format. Superseded decisions, and decisions whose status is neither word, never appear. If none, write `- *(No active decisions recorded yet)*`.
+1. **Handoff**: read the previous handoff first, then overwrite the body of its section, keeping the heading and blockquote line. Use the layout in [handoff-format.md](./handoff-format.md). Replace the previous handoff, but carry forward each question it left under Blockers / Open questions unless this session answered it; never append history.
+2. **Active work**: update the list line by line, as described below, from the work notes in the work folder. For a change folder, read `proposal.md`.
+3. **Active decisions**: update the list the same way, from the notes in the decisions folder.
 4. **Date**: set the date property to today's date in `YYYY-MM-DD`. The table above takes its name in the same order the `maintain-vault` checker uses. Replace that property's value in place; never add a second date property beside it, such as an English `updated` next to `actualizado`.
+
+### Update a list line by line
+
+Both lists can hold lines the user wrote: an item that is ready to start, a link to a board, a chosen few of the active decisions. Never clear a list and write it again. Take each top-level list line in turn and follow its first wikilink to the note, by file name, path or `aliases`. Everything else in the section, such as nested lines, prose and comments, stays as it is.
+
+| The line's first link is | Do this |
+|---|---|
+| A work note with a closed status, or a superseded decision | Remove the line. If other lines are nested under it, ask first. |
+| Any other work note, whatever its status, or an active decision | Keep the line. If it names a status the note no longer has, correct that word only. |
+| Anything else: no note, a `.base` file, a note you cannot find, a decision whose status is neither word | Keep the line exactly as it is. |
+
+Then add what is missing, one line each, after the last line that links a note of that kind: a `[[wikilink]]`, the status as the note writes it, and one short phrase.
+
+- **Active work**: every note with an active work status that no line in the section links.
+- **Active decisions**: when the list links no decision yet, every active decision. Otherwise only those recorded on or after the previous handoff's date, or made active in this session. The user may have left older ones out on purpose, so name them in the report instead of adding them.
+
+Remove the placeholder line when the list gets its first line. Write it only when no list line is left: `- *(No active work items yet)*` or `- *(No active decisions recorded yet)*`, in the language of the section.
 
 Then enforce the budget:
 
-- Count the lines of `NOW.md`. If it exceeds 150, shorten list lines to a link plus one short line, then trim the handoff, until it fits. If it still does not fit, list the most recently updated items and tell the user the rest are omitted.
+- Count the lines of `NOW.md`. If it exceeds 150, trim the handoff and the list lines you added in this close until it fits. If it still does not fit, show the user which other lines you would shorten or drop, and change them only after a yes; without one, leave the file over budget and say so.
 - Never write to `00-Inbox/`, and never create other notes just to record the handoff.
 
 Then refresh the Health note when the `maintain-vault` checker is available:
@@ -81,7 +111,7 @@ python3 skills/maintain-vault/scripts/vault_health.py "<vault>" --json --note
 
 Use the script path relative to this skill's sibling `maintain-vault/` folder if the working directory is elsewhere. If the checker is not present in the environment, skip this step and note that it was skipped. If it refuses to overwrite `99-Meta/Health.md` because the file lacks its generator marker, report that to the user instead of overwriting it.
 
-Finish by reporting what the handoff says, the final `NOW.md` line count, and the health score (if the checker ran).
+Finish by reporting what the handoff says, every list line you added, removed or corrected, any active decisions the list leaves out, the final `NOW.md` line count, and the health score (if the checker ran).
 
 ## Rules
 
