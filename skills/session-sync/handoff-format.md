@@ -1,6 +1,6 @@
 # Handoff format
 
-The `## Last Session Handoff` section of `NOW.md` holds one handoff. Close mode replaces it wholesale each session.
+The `## Last Session Handoff` section of `NOW.md` holds one handoff. Close mode replaces it wholesale each session. A vault in another language keeps its own heading, blockquote line and field labels (for example `## Último traspaso de sesión`, `**Fecha**`, `**Próximo paso**`); the layout below shows the standard ones.
 
 ## Layout
 
@@ -21,7 +21,7 @@ The `## Last Session Handoff` section of `NOW.md` holds one handoff. Close mode 
 
 ## Rules
 
-- Keep the heading and the blockquote line exactly as shown; replace everything below them up to the next `##` heading or end of file.
+- Keep the heading and the blockquote line exactly as the vault has them; replace everything below them up to the next `##` heading or end of file.
 - Date is the session's date, in full ISO form.
 - Agent is the runtime that wrote the handoff, spelled exactly as in the layout (`Claude Code`, not `Claude`).
 - At most 5 bullets under What changed, one line each. Summarize; do not paste diffs or logs.
