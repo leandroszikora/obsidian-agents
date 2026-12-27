@@ -38,8 +38,10 @@ Match status words case-insensitively. When `statuses.decision` does not have ex
 A brief of at most 15 lines:
 
 - One headline sentence answering the question directly.
-- Up to 8 bullets, each starting with a `[[wikilink]]` to the note, followed by one short fact (reason, outcome, date).
+- Up to 8 bullets, each starting with a `[[wikilink]]` to the note, followed by one short fact (reason, outcome, date). What would unblock an item, a dependency or an outdated status goes in the bullet of the note that shows it, never in a bullet with its own label.
 - A final line `Not covered:` naming anything you skipped or could not determine, such as missing frontmatter or notes over the body limit.
+
+Keep this shape even when you are asked for more parts: no headings, no tables, and nothing after the `Not covered:` line, not even the vault path or the files you read.
 
 ## Rules
 
