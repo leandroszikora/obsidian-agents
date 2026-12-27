@@ -56,7 +56,12 @@ Reply with a short brief: a one-line headline with the count, then one line per 
 
 ## 5. Hand off to `status-reporter`
 
-Use the `status-reporter` subagent instead of answering yourself when the question needs prose: why something is blocked, what a decision says, a narrative summary of an area, or anything that requires reading a note body. Agents without subagent discovery follow [status-reporter](../../agents/status-reporter.md) as written. Pass it the question, `<vault>`, and the matching notes you already found.
+Use the `status-reporter` subagent instead of answering yourself when the question needs prose: why something is blocked, what a decision says, a narrative summary of an area, or anything that requires reading a note body. Agents without subagent discovery follow [status-reporter](../../agents/status-reporter.md) as written.
+
+1. **Pass** it the question in the user's own words, any date you resolved, `<vault>`, and the matching notes you already found. Do not ask for extra sections or another layout; the subagent has its own format.
+2. **Return** its brief as your answer, word for word: the headline, every bullet with its `[[wikilinks]]`, and the `Not covered:` line last. The user sees only your reply, so whatever you drop is lost to them. Do not shorten the brief, turn it into a table, or replace a link with a title or folder name. If you must add something, such as a note you could not classify, put it in one sentence before the brief.
+
+If the user asked for another format, use it, but keep every link and the `Not covered:` line.
 
 ## Rules
 
