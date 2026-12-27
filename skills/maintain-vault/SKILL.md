@@ -30,7 +30,7 @@ Use the script path relative to this skill's folder if the working directory is 
 | Option | Effect |
 |---|---|
 | `--json [PATH]` | Also write the machine-readable report. Without `PATH`, it goes to `<vault>/99-Meta/health.json`. Put the vault argument first. |
-| `--note [PATH]` | Also write the generated Health note (score, errors and warnings grouped by check, wikilinks to each note). Without `PATH`, it goes to `<vault>/99-Meta/Health.md`. Refuses to overwrite an existing file that lacks `<!-- generated-by: vault-health -->`. |
+| `--note [PATH]` | Also write the generated Health note (score, errors and warnings grouped by check, wikilinks to each note). Without `PATH`, it goes to `<vault>/99-Meta/Health.md`. Refuses to overwrite an existing file that lacks `<!-- generated-by: vault-health -->`; a refused run writes nothing, so a `--json` report requested with it stays as it was too. |
 | `--strict` | Exit 1 when there are errors (warnings never fail). Use in hooks and CI. |
 | `--today YYYY-MM-DD` | Date used for ages; for reproducible runs. |
 

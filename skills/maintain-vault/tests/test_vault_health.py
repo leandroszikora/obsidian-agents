@@ -141,6 +141,37 @@ class VaultHealthTest(unittest.TestCase):
         with open(health_path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), handwritten)
 
+    def test_a_refused_note_leaves_the_json_report_unchanged(self):
+        meta = os.path.join(self.vault, "99-Meta")
+        kept = {"health.json": '{"score": {"errors": 0}}\n',
+                "Health.md": "# Written by this vault's own checker\n"}
+        for name, text in kept.items():
+            with open(os.path.join(meta, name), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        proc = run(self.vault, "--json", "--note")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("refusing to overwrite", proc.stderr)
+        self.assertIn("[error] broken-link (2)", proc.stdout)
+        for name, text in kept.items():
+            with open(os.path.join(meta, name), encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), text)
+
+    def test_a_refused_note_creates_no_json_report(self):
+        meta = os.path.join(self.vault, "99-Meta")
+        os.symlink(os.path.join(self.vault, "NOW.md"), os.path.join(meta, "Health.md"))
+        before = sorted(os.listdir(meta))
+        proc = run(self.vault, "--json", "--note")
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(sorted(os.listdir(meta)), before)
+
+    def test_json_and_note_together_write_the_same_score(self):
+        self.assertEqual(run(self.vault, "--json", "--note").returncode, 0)
+        meta = os.path.join(self.vault, "99-Meta")
+        with open(os.path.join(meta, "health.json"), encoding="utf-8") as fh:
+            score = json.load(fh)["score"]
+        with open(os.path.join(meta, "Health.md"), encoding="utf-8") as fh:
+            self.assertIn("| Errors | %d |" % score["errors"], fh.read())
+
     def test_template_health_view_embeds_note_and_base_and_refreshes_cleanly(self):
         copy = os.path.join(self.tmp, "template-copy")
         shutil.copytree(TEMPLATE, copy)
