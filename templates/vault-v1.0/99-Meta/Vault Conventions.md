@@ -92,7 +92,7 @@ There is **one** work tracker: `01-Work/`.
 - `NOW.md` is the **only** file an agent must read at session start.
 - Keep it **under ~150 lines**.
 - Overwrite `## Last Session Handoff` in place at the end of every session. Carry forward every question the previous handoff left open unless the session answered it; name the agent as `Claude Code`, `Antigravity`, `Codex` or `Human`.
-- At session start, compare the handoff date with the code repository's history: commits or merged pull requests since that date mean the handoff may be stale.
+- At session start, compare the handoff date with the code repository's history: commits or merged pull requests that landed after that day, other than the one that brought the handoff itself, mean the handoff may be stale.
 - Only list **active** (`status: active`) non-negotiable decisions—remove superseded decisions immediately so agents never follow stale rules.
 
 ---
