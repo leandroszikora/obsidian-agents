@@ -31,7 +31,7 @@ If you are an individual building your own projects, ideas, or business using yo
 - **Plugin install** (skills and subagents together, templates included):
   - Claude Code: `/plugin marketplace add leandroszikora/obsidian-agents`, then `/plugin install obsidian-agents@obsidian-agents`.
   - Antigravity: `agy plugin install <path-to-this-repository>` (or its GitHub URL).
-- **Antigravity**: reads `AGENTS.md` and discovers skills via `.agents/skills`.
+- **Antigravity**: reads `AGENTS.md` and discovers skills via `.agents/skills`. The installed plugin loads subagents from `agents/`.
 - **Claude Code**: reads `CLAUDE.md` (which imports `AGENTS.md`), discovers skills via `.claude/skills` and subagents via `.claude/agents`. Claude.ai and Claude Desktop do not read `CLAUDE.md`; skills must be uploaded there manually.
 - **Other agents**: any agent that supports `AGENTS.md` and the Agent Skills standard can use the shared `skills/` and `agents/` folders.
 
@@ -64,6 +64,8 @@ To see a finished result first, open the fictional [`examples/trail-journal-vaul
 - [`vault-hygiene`](./agents/vault-hygiene.md) — Read-only subagent that runs [`vault_health.py`](./skills/maintain-vault/scripts/vault_health.py) and returns a ranked report of errors and warnings.
 - [`memory-gardener`](./agents/memory-gardener.md) — Keeps `NOW.md` within 150 lines, archives `done` work items older than 30 days into `01-Work/Archive/`, and links superseded decisions; lists every move and asks before editing.
 - [`status-reporter`](./agents/status-reporter.md) — Read-only subagent that returns a short brief with wikilinks when a status question needs note bodies.
+
+Each subagent also has a Claude Code copy in [`agents/claude/`](./agents/claude/), because the two programs name their tools differently. In Claude Code, `status-reporter` has no tool that can write. In Antigravity it lists and searches notes through shell commands, so there its instructions and your permission settings keep it read-only.
 
 ## Documentation & Templates
 
