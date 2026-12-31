@@ -1,11 +1,11 @@
 ---
 name: project-status
-description: Answers scoped status questions about an obsidian-agents project by reading note frontmatter only, never note bodies. Covers what is blocked, what is in progress, what is due soon, what changed since a date, and which decisions apply to an area. Use when the user asks "what's blocked", "what's in progress", "what is due this week", "what changed since Monday", "which decisions affect <area>", or "give me the status of <area>". Hands off to the status-reporter subagent when the answer needs note bodies.
+description: Answers status questions about a project tracked in an obsidian-agents vault (including repos bound via .obsidian-agents.local.json), returning a short brief with note links and a Not covered line. Reads frontmatter for quick lists and hands off to the status-reporter subagent when the question needs note bodies, such as why work is blocked, what would unblock it, what a decision says, or a summary of an area. Use whenever the user asks about project status, blockers, progress, due dates, recent changes, or area decisions: "what's blocked", "why is work blocked", "what would unblock X", "what's in progress", "what is due this week", "what changed since Monday", "which decisions affect <area>", or "give me the status of <area>".
 ---
 
 # Project Status
 
-Answers narrow status questions from structured metadata alone. Uses plain file operations; `.base` files and the Obsidian CLI are never required.
+Answers status questions from structured frontmatter, and hands off to `status-reporter` when the question needs note bodies. Uses plain file operations; `.base` files and the Obsidian CLI are never required.
 
 ## 1. Locate the vault
 
