@@ -1,0 +1,25 @@
+{
+  "description": "A root README.md with invalid frontmatter values reports status-vocabulary and bad-date errors.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 2,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": [
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "README.md",
+      "line": 3,
+      "message": "status 'soon' is not allowed for type 'project'"
+    },
+    {
+      "check": "bad-date",
+      "severity": "error",
+      "path": "README.md",
+      "line": 4,
+      "message": "updated '18/12/2026' is not a valid YYYY-MM-DD date"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Without statuses in 99-Meta/obsidian-agents.json, localized decision statuses like 'vigente' are flagged.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "03-Decisiones/2026-12-01 Vigente.md",
+      "line": 3,
+      "message": "estado 'vigente' is not allowed for tipo 'decision'"
+    }
+  ]
+}

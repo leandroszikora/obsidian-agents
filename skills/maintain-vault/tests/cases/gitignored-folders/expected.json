@@ -1,0 +1,39 @@
+{
+  "description": "Files and folders matched by root .gitignore are skipped, while a root-anchored pattern ignores only the root folder.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 4,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": 5,
+      "message": "broken wikilink [[Missing In Private]]"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "description": "A malformed statuses map warns on stderr and falls back to standard keys.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 6,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'type'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'status'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'updated'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'type'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'status'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'updated'"
+    }
+  ],
+  "stderr_contains": "key 'statuses' must map each type to a non-empty list of strings"
+}

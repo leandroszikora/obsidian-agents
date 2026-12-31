@@ -73,3 +73,14 @@ Incremental milestone plan to build a local-first project backend on **Obsidian*
 - [x] Run end-to-end multi-agent workflows across multiple real solo projects (three real vaults; the confirmed failures are tracked as follow-up fixes).
 - [x] Polish documentation, examples, and quick-start guides for the community (README quick start, the fictional `examples/trail-journal-vault/`, and a link and command check against the current skills).
 - [x] Package as an easy-to-install plugin/bundle for local environments (Claude Code and Antigravity agent plugins over the root `skills/` and `agents/`; an Obsidian community plugin is a separate follow-up).
+
+---
+
+## Phase 6 — Obsidian Community Plugin *(In Progress)*
+
+**Goal**: Surface `obsidian-agents` project state and live vault health directly inside Obsidian through a small, read-only community plugin in its own repository.
+
+- [x] Share the `vault_health.py` test cases as self-contained folders with expected findings (`skills/maintain-vault/tests/cases/`) so a second implementation can verify exact parity with the Python checker.
+- [ ] Build the read-only Obsidian side panel (working name **Project Brief**) in its own repository: project header (`PROJECT.md`), active and blocked work (`01-Work/`), last handoff and age (`NOW.md`), active decisions (`03-Decisions/`), and live health findings matching the 12 `vault_health.py` rules on every shared case, using Obsidian's API only (desktop and mobile, no Node calls, no network, no note writes).
+- [ ] Trial the plugin in a real `obsidian-agents` vault across multiple sessions and fix any issues found.
+- [ ] Prepare and publish the first community release (README, example-vault screenshots, release workflow, final plugin name/id, and license).

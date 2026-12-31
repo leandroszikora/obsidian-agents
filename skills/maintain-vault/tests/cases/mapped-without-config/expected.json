@@ -1,0 +1,53 @@
+{
+  "description": "Without 99-Meta/obsidian-agents.json, notes using Spanish property keys are flagged for missing standard keys.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 6,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'type'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'status'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'updated'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'type'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'status'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'updated'"
+    }
+  ]
+}

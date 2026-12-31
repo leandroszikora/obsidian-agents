@@ -1,0 +1,109 @@
+{
+  "description": "Fixture vault with one planted defect per check across all 12 checks, plus skipped hidden and template folders.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 9,
+    "warnings": 5,
+    "notes_checked": 21
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "01-Work/02 Broken Link.md",
+      "line": 10,
+      "message": "broken wikilink [[Missing Note]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "01-Work/02 Broken Link.md",
+      "line": 12,
+      "message": "broken embed [[missing.png]]"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Work/03 Missing Field.md",
+      "line": null,
+      "message": "missing frontmatter field 'updated'"
+    },
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "01-Work/04 Prose Status.md",
+      "line": 3,
+      "message": "status 'in progress' contains spaces; use one kebab-case token"
+    },
+    {
+      "check": "bad-date",
+      "severity": "error",
+      "path": "01-Work/05 Bad Date.md",
+      "line": 5,
+      "message": "updated '2026-12' is not a valid YYYY-MM-DD date"
+    },
+    {
+      "check": "unquoted-wikilink",
+      "severity": "error",
+      "path": "01-Work/06 Unquoted.md",
+      "line": 6,
+      "message": "wikilink in YAML is not quoted"
+    },
+    {
+      "check": "superseded-without-link",
+      "severity": "error",
+      "path": "03-Decisions/2026-01-05 Old Choice.md",
+      "line": null,
+      "message": "superseded decision has no superseded_by"
+    },
+    {
+      "check": "now-too-long",
+      "severity": "error",
+      "path": "NOW.md",
+      "line": null,
+      "message": "NOW.md has 151 lines (budget 150)"
+    },
+    {
+      "check": "backtick-path",
+      "severity": "warning",
+      "path": "02-Knowledge/Backticks.md",
+      "line": 10,
+      "message": "note path `01-Work/01 Good Task.md` should be a wikilink"
+    },
+    {
+      "check": "backtick-path",
+      "severity": "warning",
+      "path": "02-Knowledge/Backticks.md",
+      "line": 12,
+      "message": "wikilink `[[01 Good Task]]` in backticks shows as code, not a link"
+    },
+    {
+      "check": "orphan",
+      "severity": "warning",
+      "path": "02-Knowledge/Orphan Note.md",
+      "line": null,
+      "message": "no other note links here"
+    },
+    {
+      "check": "stale-living",
+      "severity": "warning",
+      "path": "02-Knowledge/Old Concept.md",
+      "line": null,
+      "message": "living note not updated for 141 days"
+    },
+    {
+      "check": "inbox-aging",
+      "severity": "warning",
+      "path": "00-Inbox/Old idea.md",
+      "line": null,
+      "message": "inbox item is 49 days old"
+    },
+    {
+      "check": "secret",
+      "severity": "error",
+      "path": "02-Knowledge/Credentials.md",
+      "line": 9,
+      "message": "literal secret-like value (16 characters)"
+    }
+  ]
+}

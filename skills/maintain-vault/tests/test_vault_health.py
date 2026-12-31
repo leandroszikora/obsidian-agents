@@ -1,10 +1,11 @@
-"""Tests for vault_health.py against a fixture vault with one planted defect per check.
+"""Tests for vault_health.py against shared case folders with expected findings.
 
 Intent: the maintain-vault checker must report the 12 checks of the approved
 plan, skip templates, hidden folders and symlinks, never print a secret,
-exit 1 under --strict only when errors exist, and under --note write
+exit 1 under --strict only when errors exist, under --note write
 99-Meta/Health.md with a generator marker while refusing to overwrite a note
-without it (OBA-7 part 5).
+without it (OBA-7 part 5), and match every shared case folder under cases/ so
+a second implementation can run the same suite.
 """
 import json
 import os
@@ -16,11 +17,12 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "scripts", "vault_health.py")
-FIXTURE = os.path.join(HERE, "fixture-vault")
+CASES_DIR = os.path.join(HERE, "cases")
+FIXTURE = os.path.join(CASES_DIR, "all-checks", "vault")
 TEMPLATE = os.path.join(HERE, "..", "..", "..", "templates", "vault-v1.0")
 TODAY = "2026-12-20"
 
-# The only findings the fixture may produce: (check, path, count).
+# The only findings the all-checks fixture may produce: (check, path, count).
 EXPECTED = {
     ("broken-link", "01-Work/02 Broken Link.md"): 2,
     ("missing-field", "01-Work/03 Missing Field.md"): 1,
@@ -37,9 +39,47 @@ EXPECTED = {
 }
 
 
-def run(vault, *args):
-    return subprocess.run([sys.executable, "-I", SCRIPT, vault, "--today", TODAY, *args],
+def run(vault, *args, today=TODAY):
+    return subprocess.run([sys.executable, "-I", SCRIPT, vault, "--today", today, *args],
                           capture_output=True, text=True)
+
+
+def load_case(name):
+    case_dir = os.path.join(CASES_DIR, name)
+    vault = os.path.join(case_dir, "vault")
+    with open(os.path.join(case_dir, "expected.json"), encoding="utf-8") as fh:
+        expected = json.load(fh)
+    return vault, expected
+
+
+class SharedCasesTest(unittest.TestCase):
+    """Intent: every folder under tests/cases/ is a self-contained vault plus
+    expected.json that matches vault_health.py exactly, so a second
+    implementation can run the same cases.
+    """
+
+    def test_every_shared_case_matches_expected_json(self):
+        names = sorted(
+            entry for entry in os.listdir(CASES_DIR)
+            if os.path.isdir(os.path.join(CASES_DIR, entry))
+        )
+        self.assertGreaterEqual(len(names), 30)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in names:
+                with self.subTest(case=name):
+                    vault, expected = load_case(name)
+                    self.assertTrue(os.path.isdir(vault))
+                    out = os.path.join(tmp, f"{name}.json")
+                    proc = run(vault, "--json", out, today=expected["as_of"])
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    if "stderr_contains" in expected:
+                        self.assertIn(expected["stderr_contains"], proc.stderr)
+                    else:
+                        self.assertEqual(proc.stderr, "")
+                    with open(out, encoding="utf-8") as fh:
+                        report = json.load(fh)
+                    self.assertEqual(report["score"], expected["score"])
+                    self.assertEqual(report["findings"], expected["findings"])
 
 
 class VaultHealthTest(unittest.TestCase):
@@ -52,7 +92,7 @@ class VaultHealthTest(unittest.TestCase):
     def report(self):
         path = os.path.join(self.tmp, "report.json")
         proc = run(self.vault, "--json", path)
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             return proc, json.load(fh)
 
     def test_one_finding_per_planted_defect_and_nothing_else(self):
@@ -83,13 +123,13 @@ class VaultHealthTest(unittest.TestCase):
 
     def test_json_without_path_writes_meta_health_json(self):
         run(self.vault, "--json")
-        with open(os.path.join(self.vault, "99-Meta", "health.json")) as fh:
+        with open(os.path.join(self.vault, "99-Meta", "health.json"), encoding="utf-8") as fh:
             self.assertEqual(json.load(fh)["score"]["errors"], 9)
 
     def test_symlinked_notes_and_folders_are_skipped(self):
         outside = os.path.join(self.tmp, "outside")
         os.mkdir(outside)
-        with open(os.path.join(outside, "Bad.md"), "w") as fh:
+        with open(os.path.join(outside, "Bad.md"), "w", encoding="utf-8") as fh:
             fh.write("# no frontmatter [[Nowhere]]\n")
         os.symlink(outside, os.path.join(self.vault, "01-Work", "linked-folder"))
         os.symlink(os.path.join(outside, "Bad.md"), os.path.join(self.vault, "01-Work", "Linked.md"))
@@ -188,8 +228,7 @@ class VaultHealthTest(unittest.TestCase):
         self.assertIn("| Warnings | 0 |", content)
 
 
-MAPPED = os.path.join(HERE, "fixture-vault-mapped")
-# Every finding the mapped fixture may produce, as (check, path, line, message).
+# Every finding the mapped-vault case may produce, as (check, path, line, message).
 # The vault writes tipo/estado/actualizado and Spanish work statuses, declared in
 # 99-Meta/obsidian-agents.json; only the planted defects may be reported.
 MAPPED_EXPECTED = {
@@ -206,46 +245,47 @@ MAPPED_EXPECTED = {
 }
 
 
-class MappedFixture(unittest.TestCase):
-    """A fresh copy of the mapped fixture vault per test."""
+class CaseRunnerTest(unittest.TestCase):
+    """Runs a shared case folder under tests/cases/ and returns its findings."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
-        self.vault = os.path.join(self.tmp, "vault")
-        shutil.copytree(MAPPED, self.vault)
 
-    def findings(self):
-        path = os.path.join(self.tmp, "report.json")
-        proc = run(self.vault, "--json", path)
-        with open(path) as fh:
+    def run_case(self, name):
+        vault, expected = load_case(name)
+        path = os.path.join(self.tmp, f"{name}.json")
+        proc = run(vault, "--json", path, today=expected["as_of"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with open(path, encoding="utf-8") as fh:
             report = json.load(fh)
-        return proc, {(f["check"], f["path"], f["line"], f["message"])
-                      for f in report["findings"]}
+        self.assertEqual(report["score"], expected["score"])
+        self.assertEqual(report["findings"], expected["findings"])
+        found = {(f["check"], f["path"], f["line"], f["message"])
+                 for f in report["findings"]}
+        return proc, found
 
 
-class MappedVaultTest(MappedFixture):
+class MappedVaultTest(CaseRunnerTest):
     """Intent: a vault that names its properties in its own language through
     99-Meta/obsidian-agents.json, writes table aliases as [[note\\|alias]] and
     links into a gitignored local-only folder gets no false errors (OBA-21).
     """
 
     def test_mapped_keys_aliases_and_ignored_links_leave_only_planted_defects(self):
-        proc, found = self.findings()
+        proc, found = self.run_case("mapped-vault")
         self.assertEqual(found, MAPPED_EXPECTED)
         self.assertEqual(proc.stderr, "")
 
     def test_without_the_mapping_the_standard_keys_are_required(self):
-        os.remove(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"))
-        _, found = self.findings()
+        _, found = self.run_case("mapped-without-config")
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'type'"), found)
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'updated'"), found)
 
     def test_links_into_a_folder_no_longer_gitignored_are_broken(self):
-        os.remove(os.path.join(self.vault, ".gitignore"))
-        _, found = self.findings()
+        _, found = self.run_case("mapped-without-gitignore")
         broken = {f[3] for f in found if f[0] == "broken-link"}
         self.assertEqual(broken, {
             "broken wikilink [[Falta]]",
@@ -255,86 +295,58 @@ class MappedVaultTest(MappedFixture):
         })
 
     def test_an_invalid_mapping_warns_and_falls_back_to_standard_keys(self):
-        with open(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"), "w") as fh:
-            fh.write('{"type_key": ""}')
-        proc, found = self.findings()
+        proc, found = self.run_case("mapped-invalid-config")
         self.assertIn("warning: 99-Meta/obsidian-agents.json key 'type_key' must be a "
                       "non-empty string; using standard property names", proc.stderr)
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'type'"), found)
 
 
-class MappedStatusesAndTemplatesTest(MappedFixture):
+class MappedStatusesAndTemplatesTest(CaseRunnerTest):
     """Intent: a mapped vault's own statuses for non-work types (a decision's
     vigente) pass, and its template folder, named in Obsidian's Templates
     settings or the mapping, is not audited, so following its own conventions
     leaves no errors (OBA-27).
     """
 
-    def config(self):
-        path = os.path.join(self.vault, "99-Meta", "obsidian-agents.json")
-        with open(path, encoding="utf-8") as fh:
-            return path, json.load(fh)
-
-    def write_config(self, **changes):
-        path, raw = self.config()
-        raw.update(changes)
-        for key in [k for k, v in changes.items() if v is None]:
-            del raw[key]
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(raw, fh)
-
     def test_without_statuses_the_vault_words_for_decisions_are_flagged(self):
-        self.write_config(statuses=None)
-        _, found = self.findings()
+        _, found = self.run_case("mapped-without-statuses")
         self.assertIn(("status-vocabulary", "03-Decisiones/2026-12-01 Vigente.md", 3,
                        "estado 'vigente' is not allowed for tipo 'decision'"), found)
 
     def test_statuses_replace_the_standard_ones_for_that_type(self):
-        path = os.path.join(self.vault, "03-Decisiones", "2026-12-01 Vigente.md")
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read()
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text.replace("estado: vigente", "estado: active"))
-        _, found = self.findings()
+        _, found = self.run_case("mapped-statuses-replace-standard")
         self.assertIn(("status-vocabulary", "03-Decisiones/2026-12-01 Vigente.md", 3,
                        "estado 'active' is not allowed for tipo 'decision'"), found)
 
     def test_template_placeholders_are_audited_without_a_templates_folder(self):
-        os.remove(os.path.join(self.vault, ".obsidian", "templates.json"))
-        _, found = self.findings()
+        _, found = self.run_case("mapped-without-templates-setting")
         self.assertIn(("missing-field", "99-Meta/Plantillas/Decisión.md", None,
                        "missing frontmatter field 'actualizado'"), found)
 
     def test_templates_folder_key_skips_the_folder_like_obsidian_settings(self):
-        os.remove(os.path.join(self.vault, ".obsidian", "templates.json"))
-        self.write_config(templates_folder="99-Meta/Plantillas/")
-        proc, found = self.findings()
-        self.assertEqual(found, MAPPED_EXPECTED)
+        proc, found = self.run_case("mapped-templates-folder-key")
+        self.assertEqual(found, set())
         self.assertEqual(proc.stderr, "")
 
     def test_links_into_the_skipped_template_folder_still_resolve(self):
-        with open(os.path.join(self.vault, "PROJECT.md"), "a", encoding="utf-8") as fh:
-            fh.write("Template: [[99-Meta/Plantillas/Decisión]].\n")
-        _, found = self.findings()
-        self.assertEqual(found, MAPPED_EXPECTED)
+        _, found = self.run_case("mapped-link-to-template")
+        self.assertEqual(found, set())
 
     def test_a_templates_folder_outside_the_vault_is_refused(self):
-        self.write_config(templates_folder="../Plantillas")
-        proc, _ = self.findings()
+        proc, _ = self.run_case("mapped-templates-folder-outside")
         self.assertIn("key 'templates_folder' must name a folder inside the vault",
                       proc.stderr)
 
     def test_invalid_statuses_warn_and_fall_back(self):
-        self.write_config(statuses={"decision": "vigente"})
-        proc, found = self.findings()
+        proc, found = self.run_case("mapped-invalid-statuses")
         self.assertIn("key 'statuses' must map each type to a non-empty list of strings",
                       proc.stderr)
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'type'"), found)
 
 
-class StatelessTypesTest(MappedFixture):
+class StatelessTypesTest(CaseRunnerTest):
     """Intent: types a vault declares stateless in stateless_types (concepts,
     MOCs, snapshots) need no status, while every other type still does, so a
     vault whose contract says those notes carry no estado gets no false
@@ -343,93 +355,61 @@ class StatelessTypesTest(MappedFixture):
 
     CONCEPT = "02-Conocimiento/Interés compuesto.md"
 
-    def write_config(self, **changes):
-        path = os.path.join(self.vault, "99-Meta", "obsidian-agents.json")
-        with open(path, encoding="utf-8") as fh:
-            raw = json.load(fh)
-        raw.update(changes)
-        for key in [k for k, v in changes.items() if v is None]:
-            del raw[key]
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(raw, fh)
-
     def test_a_stateless_type_needs_no_status_but_others_still_do(self):
-        _, found = self.findings()
+        _, found = self.run_case("mapped-vault")
         self.assertNotIn(self.CONCEPT, {f[1] for f in found})
         self.assertIn(("missing-field", "01-Backlog/05 Sin Estado.md", None,
                        "missing frontmatter field 'estado'"), found)
 
     def test_without_stateless_types_the_concept_must_have_a_status(self):
-        self.write_config(stateless_types=None)
-        _, found = self.findings()
+        _, found = self.run_case("stateless-types-omitted")
         self.assertIn(("missing-field", self.CONCEPT, None,
                        "missing frontmatter field 'estado'"), found)
 
     def test_a_stateless_type_still_needs_its_date(self):
-        path = os.path.join(self.vault, *self.CONCEPT.split("/"))
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read()
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text.replace("actualizado: 2026-12-18\n", ""))
-        _, found = self.findings()
-        self.assertEqual({f for f in found if f[1] == self.CONCEPT},
-                         {("missing-field", self.CONCEPT, None,
-                           "missing frontmatter field 'actualizado'")})
+        _, found = self.run_case("stateless-type-missing-date")
+        self.assertEqual(found, {
+            ("missing-field", self.CONCEPT, None,
+             "missing frontmatter field 'actualizado'")
+        })
 
     def test_type_words_match_case_insensitively(self):
-        self.write_config(stateless_types=["Concepto"])
-        _, found = self.findings()
-        self.assertNotIn(self.CONCEPT, {f[1] for f in found})
+        _, found = self.run_case("stateless-types-case-insensitive")
+        self.assertEqual(found, set())
 
     def test_invalid_stateless_types_warn_and_fall_back(self):
-        self.write_config(stateless_types="concepto")
-        proc, found = self.findings()
+        proc, found = self.run_case("stateless-types-invalid")
         self.assertIn("key 'stateless_types' must be a non-empty list of strings",
                       proc.stderr)
         self.assertIn(("missing-field", "01-Backlog/01 En Curso.md", None,
                        "missing frontmatter field 'type'"), found)
 
 
-class StandardKeysOnRootNotesTest(MappedFixture):
+class StandardKeysOnRootNotesTest(CaseRunnerTest):
     """Intent: hub-sync reads PROJECT.md under the standard type, status and
     updated keys when the mapping names no project_fields, so a mapped vault may
     keep those keys on its root NOW.md, PROJECT.md and README.md; every other
     note still needs the vault's own keys.
     """
 
-    ROOT_NOTES = ("NOW.md", "PROJECT.md", "README.md")
-    STANDARD = "type: project\nstatus: active\nupdated: 2026-12-18\n"
-
-    def write(self, rel, frontmatter):
-        path = os.path.join(self.vault, *rel.split("/"))
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("---\n%s---\n\n[[01 En Curso]]\n" % frontmatter)
-
-    def found_in(self, rel):
-        _, found = self.findings()
-        return {f for f in found if f[1] == rel}
-
     def test_root_notes_with_standard_keys_pass(self):
-        for rel in self.ROOT_NOTES:
-            self.write(rel, self.STANDARD)
-        _, found = self.findings()
-        self.assertEqual({f for f in found if f[1] in self.ROOT_NOTES}, set())
+        _, found = self.run_case("root-notes-standard-keys")
+        self.assertEqual(found, set())
 
     def test_a_root_note_may_mix_mapped_and_standard_keys(self):
-        self.write("PROJECT.md", "tipo: project\nstatus: active\nactualizado: 2026-12-18\n")
-        self.assertEqual(self.found_in("PROJECT.md"), set())
+        _, found = self.run_case("root-note-mixed-keys")
+        self.assertEqual(found, set())
 
     def test_the_mapped_key_wins_over_the_standard_one(self):
-        self.write("PROJECT.md", self.STANDARD + "estado: pausado\n")
-        self.assertEqual(self.found_in("PROJECT.md"),
-                         {("status-vocabulary", "PROJECT.md", 5,
-                           "estado 'pausado' is not allowed for type 'project'")})
+        _, found = self.run_case("root-note-mapped-key-wins")
+        self.assertEqual(found, {
+            ("status-vocabulary", "PROJECT.md", 5,
+             "estado 'pausado' is not allowed for type 'project'")
+        })
 
     def test_values_under_standard_keys_are_still_checked(self):
-        self.write("NOW.md", "type: state\nstatus: on hold\nupdated: 18/12/2026\n")
-        self.write("PROJECT.md", "type: project\nstatus: soon\nupdated: 2026-12-18\n")
-        _, found = self.findings()
-        self.assertEqual({f for f in found if f[1] in self.ROOT_NOTES}, {
+        _, found = self.run_case("root-notes-standard-values-checked")
+        self.assertEqual(found, {
             ("status-vocabulary", "NOW.md", 3,
              "status 'on hold' contains spaces; use one kebab-case token"),
             ("bad-date", "NOW.md", 4,
@@ -439,15 +419,16 @@ class StandardKeysOnRootNotesTest(MappedFixture):
         })
 
     def test_a_field_missing_under_both_names_is_reported_under_the_mapped_one(self):
-        self.write("PROJECT.md", "type: project\nupdated: 2026-12-18\n")
-        self.assertEqual(self.found_in("PROJECT.md"),
-                         {("missing-field", "PROJECT.md", None,
-                           "missing frontmatter field 'estado'")})
+        _, found = self.run_case("root-note-missing-field-mapped-name")
+        self.assertEqual(found, {
+            ("missing-field", "PROJECT.md", None,
+             "missing frontmatter field 'estado'")
+        })
 
     def test_other_notes_still_need_the_mapped_keys(self):
+        _, found = self.run_case("non-root-notes-need-mapped-keys")
         for rel in ("01-Backlog/README.md", "01-Backlog/01 En Curso.md"):
-            self.write(rel, self.STANDARD)
-            missing = {f[3] for f in self.found_in(rel) if f[0] == "missing-field"}
+            missing = {f[3] for f in found if f[1] == rel and f[0] == "missing-field"}
             self.assertEqual(missing, {"missing frontmatter field 'tipo'",
                                        "missing frontmatter field 'estado'",
                                        "missing frontmatter field 'actualizado'"})
@@ -472,39 +453,32 @@ finally:
 """
 
 
-class GitignoredFoldersTest(MappedFixture):
+class GitignoredFoldersTest(CaseRunnerTest):
     """Intent: files and folders the vault's root .gitignore lists (a Datos/
     folder of bank exports) are never walked or read, so the checker neither
     opens them nor reports findings inside them.
     """
 
-    def setUp(self):
-        super().setUp()
-        defect = "---\nnot: frontmatter\n---\n\n[[Missing In Private]]\n"
+    def opened(self):
+        vault, expected = load_case("gitignored-folders")
         for rel in ("privado/notas/Acta.md", "Datos/export/conversations.md",
                     "Archivo/Datos/Resumen.md", "01-Backlog/extracto.csv",
                     "01-Backlog/extracto.md"):
-            path = os.path.join(self.vault, *rel.split("/"))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(defect)
-        with open(os.path.join(self.vault, ".gitignore"), "a", encoding="utf-8") as fh:
-            fh.write("/Datos/\n*.csv\n01-Backlog/extracto.md\n")
-
-    def opened(self):
+            self.assertTrue(os.path.isfile(os.path.join(vault, *rel.split("/"))),
+                            f"missing fixture file {rel}")
         log = os.path.join(self.tmp, "opened.txt")
         runner = os.path.join(self.tmp, "runner.py")
         with open(runner, "w", encoding="utf-8") as fh:
             fh.write(AUDIT_RUNNER)
         report = os.path.join(self.tmp, "report.json")
-        proc = subprocess.run([sys.executable, "-I", runner, SCRIPT, log, self.vault,
-                               "--today", TODAY, "--json", report],
+        proc = subprocess.run([sys.executable, "-I", runner, SCRIPT, log, vault,
+                               "--today", expected["as_of"], "--json", report],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         with open(log, encoding="utf-8") as fh:
-            paths = {os.path.relpath(p, self.vault).replace(os.sep, "/")
+            paths = {os.path.relpath(p, vault).replace(os.sep, "/")
                      for p in fh.read().splitlines()
-                     if p and os.path.isabs(p) and p.startswith(self.vault)}
+                     if p and os.path.isabs(p) and p.startswith(vault)}
         with open(report, encoding="utf-8") as fh:
             return paths, json.load(fh)
 
@@ -522,123 +496,78 @@ class GitignoredFoldersTest(MappedFixture):
         self.assertIn(("missing-field", "Archivo/Datos/Resumen.md"), found)
 
     def test_nothing_inside_ignored_paths_is_reported(self):
-        _, report = self.opened()
-        reported = {f["path"] for f in report["findings"]}
-        self.assertEqual({p for p in reported if not p.startswith("Archivo/")},
-                         {f[1] for f in MAPPED_EXPECTED})
+        _, found = self.run_case("gitignored-folders")
+        self.assertEqual({f[1] for f in found}, {"Archivo/Datos/Resumen.md"})
 
     def test_without_the_gitignore_the_folders_are_audited(self):
-        os.remove(os.path.join(self.vault, ".gitignore"))
-        _, found = self.findings()
+        _, found = self.run_case("gitignored-folders-without-gitignore")
         reported = {f[1] for f in found}
         self.assertTrue({"privado/notas/Acta.md", "Datos/export/conversations.md",
                          "01-Backlog/extracto.md"} <= reported)
 
 
-class FrontmatterAliasesTest(unittest.TestCase):
+class FrontmatterAliasesTest(CaseRunnerTest):
     """Intent: [[X]] resolves to a note whose frontmatter `aliases` lists X, as
     Obsidian does, so decision notes linked by a short alias such as [[D-03]]
     are not reported as broken links or orphans (OBA-45).
     """
 
-    LINKS = ("[[D-01]] [[d-02|second]] [[D-03#Context]] [[Short name]] [[Old]] "
-             "[[Quoted]] [[D-99]] [[03-Decisions/D-01]]\n")
-
-    def setUp(self):
-        self.tmp = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.tmp)
-        self.vault = os.path.join(self.tmp, "vault")
-        self.write("02-Knowledge/Index.md", "---\ntype: concept\nstatus: active\n"
-                   "updated: 2026-12-20\n---\n" + self.LINKS)
-        self.decision("2026-01-01 First.md", "aliases: [D-01]\n")
-        self.decision("2026-01-02 Second.md", "aliases: [\"D-02\", 'Short name']\n")
-        self.decision("2026-01-03 Third.md", "aliases:\n  - D-03\n  - \"Quoted\"  # note\n")
-        self.decision("2026-01-04 Fourth.md", "alias: Old\n")
-
-    def write(self, rel, text):
-        path = os.path.join(self.vault, *rel.split("/"))
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-
-    def decision(self, name, aliases):
-        self.write("03-Decisions/" + name, "---\ntype: decision\nstatus: active\n"
-                   + aliases + "updated: 2026-12-20\n---\n[[Index]]\n")
-
-    def findings(self):
-        path = os.path.join(self.tmp, "report.json")
-        run(self.vault, "--json", path)
-        with open(path) as fh:
-            return {(f["check"], f["path"], f["message"])
-                    for f in json.load(fh)["findings"]}
-
     def test_flow_block_scalar_and_legacy_aliases_resolve_like_obsidian(self):
-        broken = {f[2] for f in self.findings() if f[0] == "broken-link"}
+        _, found = self.run_case("frontmatter-aliases")
+        broken = {f[3] for f in found if f[0] == "broken-link"}
         self.assertEqual(broken, {"broken wikilink [[D-99]]",
                                   "broken wikilink [[03-Decisions/D-01]]"})
 
     def test_a_note_linked_only_by_its_alias_is_not_an_orphan(self):
-        self.assertEqual({f for f in self.findings() if f[0] == "orphan"}, set())
+        _, found = self.run_case("frontmatter-aliases")
+        self.assertEqual({f for f in found if f[0] == "orphan"}, set())
 
     def test_without_aliases_the_alias_links_are_broken(self):
-        self.decision("2026-01-01 First.md", "")
-        broken = {f[2] for f in self.findings() if f[0] == "broken-link"}
+        _, found = self.run_case("frontmatter-aliases-removed")
+        broken = {f[3] for f in found if f[0] == "broken-link"}
         self.assertIn("broken wikilink [[D-01]]", broken)
-        self.assertIn(("orphan", "03-Decisions/2026-01-01 First.md", "no other note links here"),
-                      self.findings())
+        self.assertIn(("orphan", "03-Decisions/2026-01-01 First.md", None,
+                       "no other note links here"), found)
 
 
-class RootReadmeFrontmatterTest(MappedFixture):
+class RootReadmeFrontmatterTest(CaseRunnerTest):
     """Intent: a root README.md is often a repository's GitHub page with no
     frontmatter, so the checker does not report missing type, status and updated
     on it, while still checking a root README.md that has frontmatter and any
-    nested README.md.
+    nested README.md (PR #29).
     """
 
-    def write(self, rel, text):
-        path = os.path.join(self.vault, *rel.split("/"))
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-
-    def found_in(self, rel):
-        _, found = self.findings()
-        return {f for f in found if f[1] == rel}
-
     def test_root_readme_without_frontmatter_passes_in_standard_and_mapped_vaults(self):
-        self.write("README.md", "# Repository\n\nPlain GitHub README.\n")
-        self.assertEqual(self.found_in("README.md"), set())
-        os.remove(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"))
-        self.assertEqual(self.found_in("README.md"), set())
+        _, found_mapped = self.run_case("root-readme-plain-mapped")
+        self.assertEqual(found_mapped, set())
+        _, found_standard = self.run_case("root-readme-plain-standard")
+        self.assertEqual(found_standard, set())
 
     def test_root_readme_without_frontmatter_still_checks_links_and_secrets(self):
-        self.write("README.md", "# Repository\n\nSee [[Missing Note]].\n"
-                   "api_key: Secret-Value-9999\n")
-        checks = {f[0] for f in self.found_in("README.md")}
-        self.assertEqual(checks, {"broken-link", "secret"})
+        _, found = self.run_case("root-readme-plain-links-and-secrets")
+        self.assertEqual({f[0] for f in found}, {"broken-link", "secret"})
 
     def test_root_readme_with_partial_frontmatter_reports_missing_fields(self):
-        self.write("README.md", "---\ntype: project\n---\n\n# Repository\n")
-        self.assertEqual(self.found_in("README.md"), {
+        _, found_mapped = self.run_case("root-readme-partial-mapped")
+        self.assertEqual(found_mapped, {
             ("missing-field", "README.md", None, "missing frontmatter field 'estado'"),
             ("missing-field", "README.md", None, "missing frontmatter field 'actualizado'"),
         })
-        os.remove(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"))
-        self.assertEqual(self.found_in("README.md"), {
+        _, found_standard = self.run_case("root-readme-partial-standard")
+        self.assertEqual(found_standard, {
             ("missing-field", "README.md", None, "missing frontmatter field 'status'"),
             ("missing-field", "README.md", None, "missing frontmatter field 'updated'"),
         })
 
     def test_root_readme_with_unrelated_or_bad_frontmatter_is_checked(self):
-        self.write("README.md", "---\ntitle: Repository\n---\n\n# Repository\n")
-        missing = {f[3] for f in self.found_in("README.md") if f[0] == "missing-field"}
-        self.assertEqual(missing, {
+        _, found_unrelated = self.run_case("root-readme-unrelated-frontmatter")
+        self.assertEqual({f[3] for f in found_unrelated if f[0] == "missing-field"}, {
             "missing frontmatter field 'tipo'",
             "missing frontmatter field 'estado'",
             "missing frontmatter field 'actualizado'",
         })
-        self.write("README.md", "---\ntype: project\nstatus: soon\nupdated: 18/12/2026\n---\n")
-        self.assertEqual(self.found_in("README.md"), {
+        _, found_bad = self.run_case("root-readme-bad-frontmatter")
+        self.assertEqual(found_bad, {
             ("status-vocabulary", "README.md", 3,
              "status 'soon' is not allowed for type 'project'"),
             ("bad-date", "README.md", 4,
@@ -646,10 +575,8 @@ class RootReadmeFrontmatterTest(MappedFixture):
         })
 
     def test_nested_readme_without_frontmatter_is_still_flagged(self):
-        self.write("01-Backlog/README.md", "# Backlog\n\nNo frontmatter here.\n")
-        missing = {f[3] for f in self.found_in("01-Backlog/README.md")
-                   if f[0] == "missing-field"}
-        self.assertEqual(missing, {
+        _, found = self.run_case("nested-readme-without-frontmatter")
+        self.assertEqual({f[3] for f in found if f[0] == "missing-field"}, {
             "missing frontmatter field 'tipo'",
             "missing frontmatter field 'estado'",
             "missing frontmatter field 'actualizado'",

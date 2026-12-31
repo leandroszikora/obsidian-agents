@@ -1,0 +1,18 @@
+{
+  "description": "A stateless type still requires its updated date field.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "02-Conocimiento/Interés compuesto.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "description": "Without .gitignore, links into local-only folders are reported as broken links.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 4,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 9,
+      "message": "broken wikilink [[privado/Clientes]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 9,
+      "message": "broken wikilink [[privado/notas/Acta.md]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 10,
+      "message": "broken wikilink [[Falta]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 10,
+      "message": "broken wikilink [[otro/Perdida]]"
+    }
+  ]
+}

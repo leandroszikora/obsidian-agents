@@ -1,0 +1,25 @@
+{
+  "description": "A root README.md with partial frontmatter in a standard vault reports missing standard fields.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 2,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "README.md",
+      "line": null,
+      "message": "missing frontmatter field 'status'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "README.md",
+      "line": null,
+      "message": "missing frontmatter field 'updated'"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "When a root note has both mapped and standard keys, the mapped key takes precedence.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 5,
+      "message": "estado 'pausado' is not allowed for type 'project'"
+    }
+  ]
+}

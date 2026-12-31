@@ -1,0 +1,10 @@
+{
+  "description": "Setting templates_folder in 99-Meta/obsidian-agents.json skips that folder just like Obsidian's Templates plugin setting.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 0,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": []
+}

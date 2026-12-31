@@ -1,0 +1,10 @@
+{
+  "description": "In a mapped vault, root NOW.md, PROJECT.md, and README.md may use standard type/status/updated keys.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 0,
+    "warnings": 0,
+    "notes_checked": 4
+  },
+  "findings": []
+}

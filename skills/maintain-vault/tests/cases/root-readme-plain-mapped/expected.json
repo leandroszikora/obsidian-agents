@@ -1,0 +1,10 @@
+{
+  "description": "A root README.md without frontmatter passes with no missing-field errors in a mapped vault (PR #29).",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 0,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": []
+}

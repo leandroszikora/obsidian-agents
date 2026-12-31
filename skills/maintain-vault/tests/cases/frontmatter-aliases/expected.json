@@ -1,0 +1,25 @@
+{
+  "description": "Bare-name wikilinks resolve via frontmatter aliases (flow, quoted flow, block list, legacy alias) and prevent orphan warnings; path links do not resolve via aliases.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 2,
+    "warnings": 0,
+    "notes_checked": 5
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "02-Knowledge/Index.md",
+      "line": 6,
+      "message": "broken wikilink [[D-99]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "02-Knowledge/Index.md",
+      "line": 6,
+      "message": "broken wikilink [[03-Decisions/D-01]]"
+    }
+  ]
+}

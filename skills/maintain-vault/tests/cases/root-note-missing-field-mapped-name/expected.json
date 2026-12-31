@@ -1,0 +1,18 @@
+{
+  "description": "A field missing under both standard and mapped names on a root note is reported under the mapped name.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    }
+  ]
+}
