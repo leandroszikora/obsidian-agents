@@ -588,5 +588,73 @@ class FrontmatterAliasesTest(unittest.TestCase):
                       self.findings())
 
 
+class RootReadmeFrontmatterTest(MappedFixture):
+    """Intent: a root README.md is often a repository's GitHub page with no
+    frontmatter, so the checker does not report missing type, status and updated
+    on it, while still checking a root README.md that has frontmatter and any
+    nested README.md.
+    """
+
+    def write(self, rel, text):
+        path = os.path.join(self.vault, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def found_in(self, rel):
+        _, found = self.findings()
+        return {f for f in found if f[1] == rel}
+
+    def test_root_readme_without_frontmatter_passes_in_standard_and_mapped_vaults(self):
+        self.write("README.md", "# Repository\n\nPlain GitHub README.\n")
+        self.assertEqual(self.found_in("README.md"), set())
+        os.remove(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"))
+        self.assertEqual(self.found_in("README.md"), set())
+
+    def test_root_readme_without_frontmatter_still_checks_links_and_secrets(self):
+        self.write("README.md", "# Repository\n\nSee [[Missing Note]].\n"
+                   "api_key: Secret-Value-9999\n")
+        checks = {f[0] for f in self.found_in("README.md")}
+        self.assertEqual(checks, {"broken-link", "secret"})
+
+    def test_root_readme_with_partial_frontmatter_reports_missing_fields(self):
+        self.write("README.md", "---\ntype: project\n---\n\n# Repository\n")
+        self.assertEqual(self.found_in("README.md"), {
+            ("missing-field", "README.md", None, "missing frontmatter field 'estado'"),
+            ("missing-field", "README.md", None, "missing frontmatter field 'actualizado'"),
+        })
+        os.remove(os.path.join(self.vault, "99-Meta", "obsidian-agents.json"))
+        self.assertEqual(self.found_in("README.md"), {
+            ("missing-field", "README.md", None, "missing frontmatter field 'status'"),
+            ("missing-field", "README.md", None, "missing frontmatter field 'updated'"),
+        })
+
+    def test_root_readme_with_unrelated_or_bad_frontmatter_is_checked(self):
+        self.write("README.md", "---\ntitle: Repository\n---\n\n# Repository\n")
+        missing = {f[3] for f in self.found_in("README.md") if f[0] == "missing-field"}
+        self.assertEqual(missing, {
+            "missing frontmatter field 'tipo'",
+            "missing frontmatter field 'estado'",
+            "missing frontmatter field 'actualizado'",
+        })
+        self.write("README.md", "---\ntype: project\nstatus: soon\nupdated: 18/12/2026\n---\n")
+        self.assertEqual(self.found_in("README.md"), {
+            ("status-vocabulary", "README.md", 3,
+             "status 'soon' is not allowed for type 'project'"),
+            ("bad-date", "README.md", 4,
+             "updated '18/12/2026' is not a valid YYYY-MM-DD date"),
+        })
+
+    def test_nested_readme_without_frontmatter_is_still_flagged(self):
+        self.write("01-Backlog/README.md", "# Backlog\n\nNo frontmatter here.\n")
+        missing = {f[3] for f in self.found_in("01-Backlog/README.md")
+                   if f[0] == "missing-field"}
+        self.assertEqual(missing, {
+            "missing frontmatter field 'tipo'",
+            "missing frontmatter field 'estado'",
+            "missing frontmatter field 'actualizado'",
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
