@@ -82,3 +82,7 @@ Each subagent also has a Claude Code copy in [`agents/claude/`](./agents/claude/
 - **Phase 3 (Core multi-agent skills)**: Completed.
 - **Phase 4 (Vault hygiene and maintenance subagents)**: Completed.
 - **Phase 5 (End-to-end validation and community release)**: Completed (an Obsidian community plugin is a separate follow-up) — see [docs/ROADMAP.md](./docs/ROADMAP.md).
+
+## License
+
+Released under the [MIT License](./LICENSE).
