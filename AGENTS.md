@@ -37,6 +37,7 @@ The vault path is machine-specific, so it lives in the gitignored `.obsidian-age
 obsidian-agents/
 ├── AGENTS.md                        # Shared instructions (single source of truth)
 ├── CLAUDE.md                        # Entry point for Claude Code (imports AGENTS.md)
+├── LICENSE                          # MIT license
 ├── README.md                        # Project overview and purpose
 ├── .obsidian-agents.example.json    # Example local repo-to-vault binding
 ├── docs/
