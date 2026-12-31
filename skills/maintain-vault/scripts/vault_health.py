@@ -435,9 +435,11 @@ class Index:
 def load_ignored(root):
     """Patterns from the vault's root .gitignore; negations are not supported.
 
-    Each pattern is (glob, dir_only, anchored). As in git, a pattern with a
+    Each pattern is (matcher, dir_only, anchored). As in git, a pattern with a
     slash before its end is matched against the path from the vault root, and
-    one without is matched against a name at any depth.
+    one without is matched against a name at any depth. Patterns that cannot be
+    compiled (such as a reversed character range like [z-a]) are skipped so a
+    malformed .gitignore line never stops the check.
     """
     try:
         with open(os.path.join(root, ".gitignore"), encoding="utf-8") as fh:
@@ -456,7 +458,11 @@ def load_ignored(root):
         anchored = "/" in line
         line = line.lstrip("/")
         if line:
-            patterns.append((line, dir_only, anchored))
+            try:
+                matcher = re.compile(fnmatch.translate(line)).match
+            except re.error:
+                continue
+            patterns.append((matcher, dir_only, anchored))
     return patterns
 
 
@@ -466,10 +472,10 @@ def ignored_path(rel, patterns, is_dir):
     for i in range(len(parts)):
         folder = i < len(parts) - 1 or is_dir
         prefix = "/".join(parts[:i + 1])
-        for pattern, dir_only, anchored in patterns:
+        for matcher, dir_only, anchored in patterns:
             if dir_only and not folder:
                 continue
-            if fnmatch.fnmatchcase(prefix if anchored else parts[i], pattern):
+            if matcher(prefix if anchored else parts[i]):
                 return True
     return False
 

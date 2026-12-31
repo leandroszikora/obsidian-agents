@@ -505,6 +505,13 @@ class GitignoredFoldersTest(CaseRunnerTest):
         self.assertTrue({"privado/notas/Acta.md", "Datos/export/conversations.md",
                          "01-Backlog/extracto.md"} <= reported)
 
+    def test_reversed_character_range_in_gitignore_does_not_stop_the_check(self):
+        proc, found = self.run_case("gitignore-reversed-range")
+        self.assertEqual(proc.stderr, "")
+        self.assertEqual(found, {
+            ("broken-link", "PROJECT.md", 11, "broken wikilink [[Missing]]"),
+        })
+
 
 class FrontmatterAliasesTest(CaseRunnerTest):
     """Intent: [[X]] resolves to a note whose frontmatter `aliases` lists X, as
