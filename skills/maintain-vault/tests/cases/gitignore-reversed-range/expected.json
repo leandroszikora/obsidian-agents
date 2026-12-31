@@ -1,0 +1,18 @@
+{
+  "description": "A .gitignore containing reversed character ranges such as [z-a] does not stop the check, while valid patterns in the same file still apply.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 11,
+      "message": "broken wikilink [[Missing]]"
+    }
+  ]
+}
