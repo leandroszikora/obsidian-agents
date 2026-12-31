@@ -1,0 +1,25 @@
+{
+  "description": "A root README.md without frontmatter is still checked for broken links and literal secrets.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 2,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "README.md",
+      "line": 3,
+      "message": "broken wikilink [[Missing Note]]"
+    },
+    {
+      "check": "secret",
+      "severity": "error",
+      "path": "README.md",
+      "line": 4,
+      "message": "literal secret-like value (17 characters)"
+    }
+  ]
+}

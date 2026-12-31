@@ -1,0 +1,30 @@
+{
+  "backlog_folder": "01-Backlog",
+  "type_key": "tipo",
+  "work_types": [
+    "tarea"
+  ],
+  "status_key": "estado",
+  "status_map": {
+    "idea": "idea",
+    "listo": "ready",
+    "en-progreso": "in-progress",
+    "bloqueado": "blocked",
+    "hecho": "done",
+    "descartado": "discarded"
+  },
+  "statuses": {
+    "decision": "vigente"
+  },
+  "stateless_types": [
+    "concepto",
+    "moc"
+  ],
+  "project_fields": {
+    "name": "nombre",
+    "status": "estado",
+    "phase": "fase",
+    "next": "siguiente",
+    "updated": "actualizado"
+  }
+}

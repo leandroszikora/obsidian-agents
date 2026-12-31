@@ -1,0 +1,53 @@
+{
+  "description": "Non-root notes (including nested README.md) in a mapped vault must use the mapped property keys.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 6,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/01 En Curso.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/README.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/README.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/README.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    }
+  ]
+}

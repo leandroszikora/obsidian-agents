@@ -1,0 +1,32 @@
+{
+  "description": "A root README.md with unrelated frontmatter is checked for all required fields.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 3,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "README.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "README.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "README.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    }
+  ]
+}

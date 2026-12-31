@@ -1,0 +1,10 @@
+{
+  "description": "A root note in a mapped vault may mix mapped and standard property keys.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 0,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": []
+}

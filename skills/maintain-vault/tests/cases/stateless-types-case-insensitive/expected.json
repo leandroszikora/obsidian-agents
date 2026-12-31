@@ -1,0 +1,10 @@
+{
+  "description": "Type words in stateless_types match case-insensitively.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 0,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": []
+}

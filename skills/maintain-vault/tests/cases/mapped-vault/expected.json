@@ -1,0 +1,53 @@
+{
+  "description": "Spanish-keyed mapped vault with obsidian-agents.json, statuses, stateless_types, .obsidian/templates.json, escaped table aliases, .gitignore links, and 6 planted defects.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 6,
+    "warnings": 0,
+    "notes_checked": 9
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 14,
+      "message": "broken wikilink [[Falta]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 17,
+      "message": "broken wikilink [[otro/Perdida]]"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/05 Sin Estado.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "01-Backlog/03 Estado Raro.md",
+      "line": 3,
+      "message": "estado 'pausado' is not allowed for tipo 'tarea'"
+    },
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "03-Decisiones/2026-12-02 Obsoleta.md",
+      "line": 3,
+      "message": "estado 'obsoleta' is not allowed for tipo 'decision'"
+    },
+    {
+      "check": "bad-date",
+      "severity": "error",
+      "path": "01-Backlog/04 Sin Fecha.md",
+      "line": 4,
+      "message": "actualizado '18/12/2026' is not a valid YYYY-MM-DD date"
+    }
+  ]
+}

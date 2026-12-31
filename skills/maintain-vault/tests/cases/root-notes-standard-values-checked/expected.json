@@ -1,0 +1,32 @@
+{
+  "description": "Values under standard keys on root notes in a mapped vault are still validated for status vocabulary and date format.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 3,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": [
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "NOW.md",
+      "line": 3,
+      "message": "status 'on hold' contains spaces; use one kebab-case token"
+    },
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "PROJECT.md",
+      "line": 3,
+      "message": "status 'soon' is not allowed for type 'project'"
+    },
+    {
+      "check": "bad-date",
+      "severity": "error",
+      "path": "NOW.md",
+      "line": 4,
+      "message": "updated '18/12/2026' is not a valid YYYY-MM-DD date"
+    }
+  ]
+}

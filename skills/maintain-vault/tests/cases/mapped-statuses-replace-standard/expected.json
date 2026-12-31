@@ -1,0 +1,18 @@
+{
+  "description": "Configured statuses for a type replace the standard vocabulary, so 'active' is flagged for a mapped decision.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": [
+    {
+      "check": "status-vocabulary",
+      "severity": "error",
+      "path": "03-Decisiones/2026-12-01 Vigente.md",
+      "line": 3,
+      "message": "estado 'active' is not allowed for tipo 'decision'"
+    }
+  ]
+}

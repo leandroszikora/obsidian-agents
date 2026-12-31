@@ -1,0 +1,39 @@
+{
+  "description": "When an alias is removed from frontmatter, bare-name links to it become broken and the target becomes an orphan.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 3,
+    "warnings": 1,
+    "notes_checked": 5
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "02-Knowledge/Index.md",
+      "line": 6,
+      "message": "broken wikilink [[D-01]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "02-Knowledge/Index.md",
+      "line": 6,
+      "message": "broken wikilink [[D-99]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "02-Knowledge/Index.md",
+      "line": 6,
+      "message": "broken wikilink [[03-Decisions/D-01]]"
+    },
+    {
+      "check": "orphan",
+      "severity": "warning",
+      "path": "03-Decisions/2026-01-01 First.md",
+      "line": null,
+      "message": "no other note links here"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Without .obsidian/templates.json or templates_folder, notes inside a custom templates folder are audited.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 1,
+    "warnings": 0,
+    "notes_checked": 3
+  },
+  "findings": [
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "99-Meta/Plantillas/Decisión.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    }
+  ]
+}

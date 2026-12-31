@@ -1,0 +1,144 @@
+{
+  "description": "Without .gitignore, the same folders and files are audited and reported.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 16,
+    "warnings": 3,
+    "notes_checked": 6
+  },
+  "findings": [
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "01-Backlog/extracto.md",
+      "line": 5,
+      "message": "broken wikilink [[Missing In Private]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": 5,
+      "message": "broken wikilink [[Missing In Private]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "Datos/export/conversations.md",
+      "line": 5,
+      "message": "broken wikilink [[Missing In Private]]"
+    },
+    {
+      "check": "broken-link",
+      "severity": "error",
+      "path": "privado/notas/Acta.md",
+      "line": 5,
+      "message": "broken wikilink [[Missing In Private]]"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/extracto.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/extracto.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "01-Backlog/extracto.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Archivo/Datos/Resumen.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Datos/export/conversations.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Datos/export/conversations.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "Datos/export/conversations.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "privado/notas/Acta.md",
+      "line": null,
+      "message": "missing frontmatter field 'tipo'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "privado/notas/Acta.md",
+      "line": null,
+      "message": "missing frontmatter field 'estado'"
+    },
+    {
+      "check": "missing-field",
+      "severity": "error",
+      "path": "privado/notas/Acta.md",
+      "line": null,
+      "message": "missing frontmatter field 'actualizado'"
+    },
+    {
+      "check": "orphan",
+      "severity": "warning",
+      "path": "01-Backlog/extracto.md",
+      "line": null,
+      "message": "no other note links here"
+    },
+    {
+      "check": "orphan",
+      "severity": "warning",
+      "path": "Datos/export/conversations.md",
+      "line": null,
+      "message": "no other note links here"
+    },
+    {
+      "check": "orphan",
+      "severity": "warning",
+      "path": "privado/notas/Acta.md",
+      "line": null,
+      "message": "no other note links here"
+    }
+  ]
+}

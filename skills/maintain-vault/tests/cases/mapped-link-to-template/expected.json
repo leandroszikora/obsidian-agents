@@ -1,0 +1,10 @@
+{
+  "description": "Wikilinks pointing to notes inside a skipped template folder still resolve without a broken-link error.",
+  "as_of": "2026-12-20",
+  "score": {
+    "errors": 0,
+    "warnings": 0,
+    "notes_checked": 2
+  },
+  "findings": []
+}
