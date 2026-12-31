@@ -10,7 +10,9 @@ keys only this checker reads: statuses (each type's allowed statuses in the
 vault's own words), stateless_types (types that carry no status) and
 templates_folder. The folder set in Obsidian's core Templates plugin
 (.obsidian/templates.json) is skipped as well. The root NOW.md, PROJECT.md and
-README.md may keep the standard type, status and updated keys.
+README.md may keep the standard type, status and updated keys; a root README.md
+without frontmatter is exempt from the frontmatter contract, while one with
+frontmatter is still checked.
 
 Files and folders the vault's root .gitignore lists are never walked or read:
 they are often private material kept out of git, such as bank exports.
@@ -67,6 +69,9 @@ CHECKS = (
 SEVERITY = dict(CHECKS)
 # Files that describe the vault to agents; they carry no frontmatter contract.
 NON_NOTE_NAMES = {"agents.md", "claude.md"}
+# A root README.md is often a repository's GitHub page rather than a vault note,
+# so frontmatter is optional there; if present, it is still checked.
+OPTIONAL_FRONTMATTER_NOTES = {"readme.md"}
 ORPHAN_EXEMPT_NAMES = {"now.md", "project.md"} | NON_NOTE_NAMES
 # hub-sync reads PROJECT.md under the standard keys unless project_fields
 # renames them, so a mapped vault may keep those keys on its root notes.
@@ -523,6 +528,9 @@ def run_checks(root, today):
 
     for note in notes:
         frontmatter_note = note.name.lower() not in NON_NOTE_NAMES
+        check_fm = frontmatter_note and (
+            note.body_start > 0 or note.rel.lower() not in OPTIONAL_FRONTMATTER_NOTES
+        )
         masked = mask_code(note.text)
 
         for m in WIKILINK.finditer(masked):
@@ -538,7 +546,7 @@ def run_checks(root, today):
                 if hit != note.rel:
                     inbound.setdefault(hit, set()).add(note.rel)
 
-        if frontmatter_note:
+        if check_fm:
             check_frontmatter(note, vocab, today, add)
             for check_line, text in note.fm_lines:
                 unquoted = re.sub(r'"[^"]*"|\'[^\']*\'', "", text)
